@@ -1,0 +1,78 @@
+@extends('layouts.admin_master')
+@section('content')
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="fas fa-edit mr-1"></i> Edit Product
+    </div>
+    <div class="card-body">
+
+        @if ($errors->any())
+            <div class="alert alert-danger">
+                <ul class="mb-0">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <form method="POST" action="{{ route('product.update', $product->id) }}">
+            @csrf
+
+            <div class="form-row">
+                <div class="form-group col-md-3">
+                    <label>Product code</label>
+                    <input type="text" class="form-control" value="{{ $product->product_code }}" readonly>
+                </div>
+                <div class="form-group col-md-6">
+                    <label>Name</label>
+                    <input type="text" name="name" class="form-control" value="{{ old('name', $product->name) }}" required>
+                </div>
+                <div class="form-group col-md-3">
+                    <label>Category</label>
+                    <input type="text" name="category" class="form-control" value="{{ old('category', $product->category) }}" required>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group col-md-3">
+                    <label>Unit (liter, kilo, bottle...)</label>
+                    <input type="text" name="unit" list="unitList" autocomplete="off" class="form-control" value="{{ old('unit', $product->unit) }}">
+                    @include('Admin.partials.unit_list')
+                </div>
+                <div class="form-group col-md-3">
+                    <label>Unit Price</label>
+                    <input type="number" step="0.01" min="0" name="unit_price" class="form-control" value="{{ old('unit_price', $product->unit_price) }}" required>
+                </div>
+                <div class="form-group col-md-3">
+                    <label>Sale Price</label>
+                    <input type="number" step="0.01" min="0" name="sales_unit_price" class="form-control" value="{{ old('sales_unit_price', $product->sales_unit_price) }}" required>
+                </div>
+                <div class="form-group col-md-3">
+                    <label>Stock (read-only)</label>
+                    <input type="text" class="form-control" value="{{ round((float) $product->stock, 2) }}" readonly>
+                </div>
+            </div>
+
+                        <div class="form-row">
+                <div class="form-group col-md-3">
+                    <label>Reorder Level</label>
+                    <input type="number" step="0.01" min="0" name="reorder_level" class="form-control" value="{{ old('reorder_level', $product->reorder_level + 0) }}" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Reason for editing <small class="text-muted">(required if a price changes)</small></label>
+                <input type="text" name="reason" class="form-control" maxlength="200" value="{{ old('reason') }}">
+            </div>
+
+            <p class="text-muted small">
+                Stock changes only through Receiving, Sales, and Adjust Stock.
+            </p>
+
+            <button type="submit" class="btn btn-success">Save</button>
+            <a href="{{ route('all.product') }}" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+@endsection
