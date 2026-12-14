@@ -17,6 +17,32 @@
         return Object.prototype.hasOwnProperty.call(data.products, key) ? data.products[key] : null;
     }
 
+    function bundleTotals(items) {
+        var totals = items.map(function (it) { return isNaN(it.qty) || isNaN(it.amount) ? NaN : it.qty * it.amount; });
+        var pools = {};
+        items.forEach(function (it, i) {
+            var p = it.p;
+            if (p && p.bq >= 2 && p.bp !== null && !isNaN(totals[i]) && it.qty > 0 && Math.abs(it.amount - p.price) < 0.005) {
+                var key = p.bg + '|' + p.bq + '|' + p.bp + '|' + p.price;
+                (pools[key] = pools[key] || []).push(i);
+            }
+        });
+        Object.keys(pools).forEach(function (key) {
+            var idx = pools[key], p = items[idx[0]].p, qty = 0;
+            idx.forEach(function (i) { qty += items[i].qty; });
+            var groups = Math.floor(qty / p.bq + 1e-9);
+            var saving = Math.round(groups * (p.bq * p.price - p.bp) * 100) / 100;
+            if (groups < 1 || saving === 0) return;
+            var left = saving;
+            idx.forEach(function (i, n) {
+                var share = n === idx.length - 1 ? left : Math.round(saving * items[i].qty / qty * 100) / 100;
+                left = Math.round((left - share) * 100) / 100;
+                totals[i] = totals[i] - share;
+            });
+        });
+        return totals;
+    }
+
     function addRow() {
         var row = body.rows[body.rows.length - 1].cloneNode(true);
         row.querySelectorAll('input').forEach(function (input) {
@@ -31,7 +57,7 @@
     }
 
     function update() {
-        var grand = 0, sold = {};
+        var grand = 0, sold = {}, items = [], rowsList = [];
 
         Array.prototype.forEach.call(body.rows, function (row) {
             var name = field(row, 'name').value;
@@ -53,11 +79,15 @@
                 if (price.value === '' && p) amount = p.price;
             }
 
-            var total = qty * amount;
-            row.querySelector('[data-total]').textContent = isNaN(total) ? '' : money(total);
-            if (!isNaN(total)) grand += Math.round(total * 100) / 100;
+            items.push({ p: isSale ? p : null, qty: qty, amount: amount });
+            rowsList.push(row);
 
             if (p && !isNaN(qty)) sold[clean(name)] = (sold[clean(name)] || 0) + qty;
+        });
+
+        bundleTotals(items).forEach(function (total, i) {
+            rowsList[i].querySelector('[data-total]').textContent = isNaN(total) ? '' : money(total);
+            if (!isNaN(total)) grand += Math.round(total * 100) / 100;
         });
 
         form.querySelector('[data-grand]').textContent = money(grand);

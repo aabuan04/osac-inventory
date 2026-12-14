@@ -6,10 +6,13 @@
             ['all.product', 'Stock Report', 'fa-boxes'],
             ['stock.adjust', 'Adjust Stock', 'fa-sliders-h'],
             ['pullout.create', 'Pull Out', 'fa-dolly'],
+            ['opening.create', 'Opening Stock', 'fa-box-open'],
         ],
         'Receiving' => [
             ['receiving.create', 'New Receiving', 'fa-truck-loading'],
             ['receiving.index', 'Receiving List', 'fa-clipboard-list'],
+            ['supplier.directory', 'Supplier Directory', 'fa-address-card'],
+            ['past.index', 'Supplier Records', 'fa-history'],
         ],
         'Sales' => [
             ['sale.create', 'New Sale', 'fa-cash-register'],
@@ -28,6 +31,7 @@
             ['report.monthly', 'Monthly Report', 'fa-file-alt'],
             ['report.osac', 'Monthly Sales Report', 'fa-clipboard-list'],
             ['report.control', 'Inventory Control Sheet', 'fa-file-signature'],
+            ['report.statement', 'Supplier Statement', 'fa-file-invoice'],
             ['report.weekly', 'Weekly Inventory', 'fa-calendar-week'],
             ['report.sales', 'Sales Analysis', 'fa-chart-pie'],
             ['report.inventory', 'Inventory Report', 'fa-chart-line'],
@@ -36,7 +40,7 @@
         ],
     ];
     if (auth()->user()->is_admin) {
-        $menu['Admin'] = [['staff.index', 'Staff Accounts', 'fa-users-cog'], ['backup.index', 'Backup', 'fa-database']];
+        $menu['Admin'] = [['staff.index', 'Staff Accounts', 'fa-users-cog'], ['settings.index', 'System Settings', 'fa-cog'], ['backup.index', 'Backup', 'fa-database']];
     }
     $icons = [
         'Products' => 'fa-boxes',

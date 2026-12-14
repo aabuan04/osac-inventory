@@ -50,6 +50,9 @@ class ProductController extends Controller
             'unit_price'       => 'required|numeric|min:0',
             'sales_unit_price' => 'required|numeric|min:0',
             'reorder_level'    => 'required|numeric|min:0',
+            'bundle_qty'       => 'nullable|integer|min:2|max:1000|required_with:bundle_price',
+            'bundle_group'     => 'nullable|string|max:60',
+            'bundle_price'     => 'nullable|numeric|min:0|required_with:bundle_qty',
             'reason'           => 'nullable|string|max:200',
         ]);
 
@@ -71,6 +74,9 @@ class ProductController extends Controller
             'unit_price'       => $request->unit_price,
             'sales_unit_price' => $request->sales_unit_price,
             'reorder_level'    => $request->reorder_level,
+            'bundle_qty'       => $request->filled('bundle_qty') ? (int) $request->bundle_qty : null,
+            'bundle_price'     => $request->filled('bundle_qty') ? $request->bundle_price : null,
+            'bundle_group'     => $request->filled('bundle_qty') && trim((string) $request->bundle_group) !== '' ? trim($request->bundle_group) : null,
         ];
 
         // Keep only the fields that really changed
@@ -87,16 +93,11 @@ class ProductController extends Controller
             }
         }
 
-        $priceChanged = isset($new['unit_price']) || isset($new['sales_unit_price']);
-
-        if ($priceChanged && trim((string) $request->reason) === '') {
-            return back()->withErrors(['reason' => 'A reason is required when changing a price.'])->withInput();
-        }
-
+        // No reason is asked when editing a product. The old and new values are still saved in the Activity Log.
         if ($new) {
             DB::transaction(function () use ($product, $data, $old, $new, $request) {
                 $product->update($data);
-                AuditLog::record('edit', $product, ['product' => $product->name] + $old, ['product' => $product->name] + $new, $request->reason);
+                AuditLog::record('edit', $product, ['product' => $product->name] + $old, ['product' => $product->name] + $new, null);
             });
         }
 

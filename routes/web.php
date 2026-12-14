@@ -42,6 +42,17 @@ Route::get('/customer-ledger/{id}', [App\Http\Controllers\LedgerController::clas
 //supplier payables, expenses, cash advances, opening cash
 Route::middleware('auth')->group(function () {
     Route::get('/suppliers', [App\Http\Controllers\SupplierController::class, 'index'])->name('supplier.index');
+    Route::get('/supplier-records', [App\Http\Controllers\PastDeliveryController::class, 'index'])->name('past.index');
+    Route::get('/supplier-record-new', [App\Http\Controllers\PastDeliveryController::class, 'create'])->name('past.create');
+    Route::post('/supplier-record-save', [App\Http\Controllers\PastDeliveryController::class, 'store'])->name('past.store');
+    Route::get('/supplier-record-edit/{id}', [App\Http\Controllers\PastDeliveryController::class, 'edit'])->name('past.edit');
+    Route::post('/supplier-record-update/{id}', [App\Http\Controllers\PastDeliveryController::class, 'update'])->name('past.update');
+    Route::post('/supplier-record-void/{id}', [App\Http\Controllers\PastDeliveryController::class, 'void'])->name('past.void');
+    Route::get('/supplier-directory', [App\Http\Controllers\SupplierDirectoryController::class, 'index'])->name('supplier.directory');
+    Route::get('/supplier-new', [App\Http\Controllers\SupplierDirectoryController::class, 'create'])->name('supplier.create');
+    Route::post('/supplier-save', [App\Http\Controllers\SupplierDirectoryController::class, 'store'])->name('supplier.store');
+    Route::get('/supplier-edit/{id}', [App\Http\Controllers\SupplierDirectoryController::class, 'edit'])->name('supplier.edit');
+    Route::post('/supplier-update/{id}', [App\Http\Controllers\SupplierDirectoryController::class, 'update'])->name('supplier.update');
     Route::get('/supplier-view/{id}', [App\Http\Controllers\SupplierController::class, 'show'])->name('supplier.show');
     Route::post('/supplier-pay/{id}', [App\Http\Controllers\SupplierController::class, 'pay'])->name('supplier.pay');
     Route::post('/supplier-payment-void/{id}', [App\Http\Controllers\SupplierController::class, 'voidPayment'])->name('supplier.payment.void');
@@ -107,6 +118,9 @@ Route::get('/report-weekly-inventory-excel', [ReportController::class, 'weeklyIn
 Route::get('/report-control-sheet', [ReportController::class, 'controlSheet'])->middleware(['auth'])->name('report.control');
 Route::get('/report-control-sheet-print', [ReportController::class, 'controlSheetPrint'])->middleware(['auth'])->name('report.control.print');
 Route::get('/report-control-sheet-excel', [ReportController::class, 'controlSheetExcel'])->middleware(['auth'])->name('report.control.excel');
+Route::get('/report-supplier-statement', [ReportController::class, 'statement'])->middleware(['auth'])->name('report.statement');
+Route::get('/report-supplier-statement-print', [ReportController::class, 'statementPrint'])->middleware(['auth'])->name('report.statement.print');
+Route::get('/report-supplier-statement-excel', [ReportController::class, 'statementExcel'])->middleware(['auth'])->name('report.statement.excel');
 Route::get('/report-sales', [ReportController::class, 'salesAnalysis'])->middleware(['auth'])->name('report.sales');
 Route::get('/report-sales-print', [ReportController::class, 'salesAnalysisPrint'])->middleware(['auth'])->name('report.sales.print');
 Route::get('/report-sales-excel', [ReportController::class, 'salesAnalysisExcel'])->middleware(['auth'])->name('report.sales.excel');
@@ -117,6 +131,14 @@ Route::get('/backup', [App\Http\Controllers\BackupController::class, 'index'])->
 Route::post('/backup-run', [App\Http\Controllers\BackupController::class, 'run'])->middleware(['auth'])->name('backup.run');
 Route::post('/backup-download-now', [App\Http\Controllers\BackupController::class, 'downloadNow'])->middleware(['auth'])->name('backup.now');
 Route::get('/backup-file/{name}', [App\Http\Controllers\BackupController::class, 'download'])->middleware(['auth'])->name('backup.file');
+
+//system settings (admin only)
+Route::get('/system-settings', [App\Http\Controllers\SystemSettingsController::class, 'index'])->middleware(['auth'])->name('settings.index');
+Route::post('/system-settings', [App\Http\Controllers\SystemSettingsController::class, 'save'])->middleware(['auth'])->name('settings.save');
+
+//opening stock
+Route::get('/opening-stock', [App\Http\Controllers\OpeningStockController::class, 'create'])->middleware(['auth'])->name('opening.create');
+Route::post('/opening-stock', [App\Http\Controllers\OpeningStockController::class, 'store'])->middleware(['auth'])->name('opening.store');
 
 //staff accounts (admin only)
 Route::get('/staff', [StaffController::class, 'index'])->middleware(['auth'])->name('staff.index');

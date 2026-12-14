@@ -56,7 +56,7 @@
         @foreach ($report['rows'] as $x)
             <tr>
                 <td class="d">{{ \Carbon\Carbon::parse($x['date'])->format('m/d/Y') }}</td>
-                <td>{{ $x['commodity'] }}</td>
+                <td>{{ $x['commodity'] }}@if ($x['history']) <small>(history)</small>@endif</td>
                 <td class="num">{{ $q($x['delivered']) }} {{ $x['unit'] }}</td>
                 <td class="num">{{ number_format($x['price'], 2) }}</td>
                 <td class="num">{{ $q($x['sold']) }}</td>

@@ -1,3 +1,4 @@
+
 @extends('layouts.admin_master')
 @section('content')
 <div class="card mb-4">
@@ -50,7 +51,7 @@
                         <th>Stock</th>
                         <th>Unit Price</th>
                         <th>Sale Price</th>
-                        <th>Action</th>
+                        <th class="text-nowrap">Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -71,7 +72,7 @@
 
                         <td>{{ $row->unit_price }}</td>
                         <td>{{ $row->sales_unit_price }}</td>
-                        <td>
+                        <td class="text-nowrap actions-cell">
                             <div class="table-actions table-actions-nowrap">
                                 <a href="{{ route('product.edit', $row->id) }}" class="btn btn-sm btn-info">Edit</a>
                                 <a href="{{ route('receiving.create') }}" class="btn btn-sm btn-success">Receive</a>

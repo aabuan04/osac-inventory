@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Services\StockService;
+use App\Services\SystemStart;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -37,6 +38,8 @@ class StockController extends Controller
             'category'   => 'required|in:Damaged,Expired,Physical count,Other',
             'reason'     => 'required|string|max:200',
         ]);
+
+        SystemStart::guard('adjust_date', $request->adjust_date);
 
         DB::transaction(function () use ($request, $stock) {
             $product = Product::lockForUpdate()->findOrFail($request->product_id);
@@ -85,6 +88,8 @@ class StockController extends Controller
             'quantity'     => 'required|numeric|gt:0',
             'reason'       => 'required|string|max:200',
         ]);
+
+        SystemStart::guard('pullout_date', $request->pullout_date);
 
         DB::transaction(function () use ($request, $stock) {
             $product = Product::lockForUpdate()->findOrFail($request->product_id);

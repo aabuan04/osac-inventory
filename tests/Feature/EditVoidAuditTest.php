@@ -181,13 +181,18 @@ class EditVoidAuditTest extends TestCase
         $product = Product::first();
         $data = ['name' => 'Rice', 'category' => 'General', 'unit' => 'sack', 'unit_price' => 10, 'sales_unit_price' => 20, 'reorder_level' => 5];
 
-        $this->post('/product-update/' . $product->id, $data)->assertSessionHasErrors('reason');
-        $this->post('/product-update/' . $product->id, $data + ['reason' => 'New price'])->assertSessionHasNoErrors();
+        // No reason is asked for a product edit, but the old and new prices are logged
+        $this->get('/product-edit/' . $product->id)->assertOk()->assertDontSee('Reason for editing');
+        $this->post('/product-update/' . $product->id, $data)->assertSessionHasNoErrors();
+        $log = AuditLog::where('action', 'edit')->first();
+        $this->assertNull($log->reason);
+        $this->assertStringContainsString('20', json_encode($log->new_values));
+        $this->assertEquals(20, $product->fresh()->sales_unit_price);
         $this->post('/stock-adjust', ['product_id' => $product->id, 'action' => 'remove', 'quantity' => 1, 'category' => 'Damaged', 'reason' => 'Torn']);
         $this->post('/product-delete/' . $product->id)->assertSessionHasErrors('reason');
         $this->post('/product-delete/' . $product->id, ['reason' => 'Discontinued']);
 
         $this->assertEquals(['edit', 'adjust', 'delete'], AuditLog::orderBy('id')->pluck('action')->all());
-        $this->get('/activity-log')->assertOk()->assertSee('New price')->assertSee('Discontinued');
+        $this->get('/activity-log')->assertOk()->assertSee('Discontinued');
     }
 }

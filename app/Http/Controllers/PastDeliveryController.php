@@ -5,143 +5,120 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\PastDelivery;
 use App\Models\Supplier;
-use App\Services\PastDeliveryDuplicates;
 use App\Services\PastDeliveryService;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
+// Supplier Records: delivery records typed straight from the paper, as history only.
+// They never change stock, cash or supplier payables. They show on the supplier's Inventory Control Sheet.
 class PastDeliveryController extends Controller
 {
-    // Delivery Records: list first, with search, month and supplier filters, and totals for what is shown.
-    // Records are history only. They never change stock, cash or supplier payables.
     public function index(Request $request)
     {
-        $suppliers = Supplier::orderBy('name')->get();
         $q = trim((string) $request->q);
-        $month = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $request->month) ? (string) $request->month : '';
-        $supplierId = (int) $request->supplier_id;
+        $month = preg_match('/^\d{4}-\d{2}$/', (string) $request->month) ? $request->month : '';
+        $status = in_array($request->status, ['void', 'all']) ? $request->status : 'active';
 
-        $base = PastDelivery::query()
+        $base = PastDelivery::with('supplier', 'user')
+            ->when($status === 'active', function ($query) { $query->whereNull('voided_at'); })
+            ->when($status === 'void', function ($query) { $query->whereNotNull('voided_at'); })
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($w) use ($q) {
-                    $w->where('commodity', 'like', "%{$q}%")
-                        ->orWhere('notes', 'like', "%{$q}%")
-                        ->orWhereHas('supplier', function ($s) use ($q) {
-                            $s->where('name', 'like', "%{$q}%");
-                        });
+                    $w->where('commodity', 'like', "%{$q}%")->orWhereHas('supplier', function ($s) use ($q) { $s->where('name', 'like', "%{$q}%"); });
                 });
             })
             ->when($month !== '', function ($query) use ($month) {
-                $start = Carbon::createFromFormat('Y-m-d', $month . '-01')->startOfMonth();
-                $query->whereBetween('delivery_date', [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()]);
-            })
-            ->when($supplierId > 0, function ($query) use ($supplierId) {
-                $query->where('supplier_id', $supplierId);
+                $query->whereDate('delivery_date', '>=', $month . '-01')->whereDate('delivery_date', '<=', date('Y-m-t', strtotime($month . '-01')));
             });
 
-        // Totals for the filtered records (voided lines are not counted)
-        $totals = (clone $base)->active()
-            ->selectRaw('COUNT(*) as row_count, COALESCE(SUM(delivered * unit_price), 0) as delivered_value, COALESCE(SUM(sold_amount), 0) as sold_total')
-            ->first();
+        $active = (clone $base)->whereNull('voided_at')->get();
+        $tiles = [
+            'records' => $active->count(), 'suppliers' => $active->pluck('supplier_id')->unique()->count(),
+            'sales' => round((float) $active->sum('sold_amount'), 2),
+        ];
 
-        $rows = (clone $base)->with('supplier', 'user')
-            ->orderByDesc('delivery_date')->orderByDesc('id')
-            ->paginate(30)
-            ->appends($request->only('q', 'month', 'supplier_id'));
+        $rows = $base->orderByDesc('delivery_date')->orderByDesc('id')->paginate(30)->appends($request->only('q', 'month', 'status'));
 
-        $monthLabel = $month !== '' ? Carbon::createFromFormat('Y-m-d', $month . '-01')->format('F Y') : null;
+        $months = PastDelivery::selectRaw("substr(delivery_date, 1, 7) as m")->distinct()->orderByDesc('m')->pluck('m');
 
-        return view('Admin.past_deliveries', compact('suppliers', 'rows', 'q', 'month', 'supplierId', 'totals', 'monthLabel'));
+        return view('Admin.supplier_records', compact('rows', 'q', 'month', 'months', 'status', 'tiles'));
     }
 
-    // Quick one-line save (kept for compatibility). The normal way to add records is New Receiving > Old record.
+    public function create()
+    {
+        return view('Admin.supplier_record_form', ['record' => null, 'suppliers' => Supplier::orderBy('name')->get()]);
+    }
+
     public function store(Request $request)
     {
-        $request->merge(['supplier_name' => trim((string) $request->supplier_name), 'commodity' => trim((string) $request->commodity)]);
-
-        $request->validate($this->rules());
-
+        $this->validateRecord($request);
         $service = app(PastDeliveryService::class);
-        $n = $service->numbers($this->lineFrom($request));
+        $n = $service->numbers($this->numbersInput($request));
 
         DB::transaction(function () use ($request, $service, $n) {
-            $supplier = $service->supplier($request->supplier_name);
+            $supplier = $service->supplier($request->supplier_name, ['address' => $request->address, 'contact_no' => $request->contact_no]);
             $service->create($supplier, $request->delivery_date, $request->commodity, $request->unit, $n, $request->notes);
         });
 
         $request->session()->put('last_past_date', $request->delivery_date);
 
-        return redirect()->route('past.index')->with('success', 'Delivery record saved (history only: stock and money are not changed).');
+        // "Save and add another" keeps the supplier and date, so a paper with many items is quick to enter
+        if ($request->again) {
+            return redirect()->route('past.create')->withInput($request->only('supplier_name', 'delivery_date'))->with('success', 'Record saved. Add the next one.');
+        }
+
+        return redirect()->route('past.index')->with('success', 'Record saved (history only: stock and money are not changed).');
     }
 
     public function edit($id)
     {
-        $row = PastDelivery::with('supplier')->findOrFail($id);
-
-        if ($row->voided_at) {
-            return redirect()->route('past.index')->withErrors(['void' => 'A voided record cannot be edited.']);
-        }
-
-        $suppliers = Supplier::orderBy('name')->get();
-
-        return view('Admin.past_delivery_edit', compact('row', 'suppliers'));
+        return view('Admin.supplier_record_form', ['record' => PastDelivery::with('supplier')->findOrFail($id), 'suppliers' => Supplier::orderBy('name')->get()]);
     }
 
     public function update(Request $request, $id)
     {
-        $request->merge(['supplier_name' => trim((string) $request->supplier_name), 'commodity' => trim((string) $request->commodity)]);
-
-        $request->validate($this->rules() + ['reason' => 'nullable|string|max:200']);
-
+        $this->validateRecord($request);
         $service = app(PastDeliveryService::class);
-        $n = $service->numbers($this->lineFrom($request));
+        $n = $service->numbers($this->numbersInput($request));
 
         DB::transaction(function () use ($request, $service, $n, $id) {
-            $row = PastDelivery::lockForUpdate()->findOrFail($id);
-            $row->load('supplier');
+            $row = PastDelivery::with('supplier')->lockForUpdate()->findOrFail($id);
 
             if ($row->voided_at) {
-                throw ValidationException::withMessages(['reason' => 'A voided record cannot be edited.']);
+                throw ValidationException::withMessages(['supplier_name' => 'A voided record cannot be edited.']);
             }
 
-            $before = $this->snapshot($row);
+            $supplier = $service->supplier($request->supplier_name, ['address' => $request->address, 'contact_no' => $request->contact_no]);
 
-            $supplier = $service->supplier($request->supplier_name);
-            $row->update([
-                'supplier_id'   => $supplier->id,
-                'delivery_date' => $request->delivery_date,
-                'commodity'     => trim($request->commodity),
-                'unit'          => trim($request->unit),
-                'delivered'     => $n['delivered'],
-                'unit_price'    => $n['price'],
-                'sold_qty'      => $n['sold'],
-                'sold_amount'   => $n['amount'],
-                'left_qty'      => $n['left'],
-                'notes'         => $request->notes ?: null,
-            ]);
-            $row->load('supplier');
+            $snap = function ($supplierName, $date, $commodity, $unit, $d, $p, $s, $a, $l, $notes) {
+                return ['supplier' => $supplierName, 'date' => $date, 'commodity' => $commodity, 'unit' => $unit, 'delivered' => (float) $d,
+                    'unit price' => (float) $p, 'sold' => (float) $s, 'sold amount' => (float) $a, 'left' => (float) $l, 'notes' => $notes ?: null];
+            };
 
-            $after = $this->snapshot($row);
+            $old = $snap(optional($row->supplier)->name, substr($row->delivery_date, 0, 10), $row->commodity, $row->unit, $row->delivered, $row->unit_price, $row->sold_qty, $row->sold_amount, $row->left_qty, $row->notes);
+            $new = $snap($supplier->name, $request->delivery_date, trim($request->commodity), trim($request->unit), $n['delivered'], $n['price'], $n['sold'], $n['amount'], $n['left'], $request->notes);
 
-            if ($before == $after) {
+            if ($old == $new) {
                 return;
             }
 
-            // Changing a quantity or a price needs a reason, like the other edit forms
-            foreach (['delivered', 'unit_price', 'sold_qty', 'sold_amount', 'left_qty'] as $key) {
-                if ($before[$key] != $after[$key] && trim((string) $request->reason) === '') {
-                    throw ValidationException::withMessages(['reason' => 'Please write the reason for changing a quantity or a price.']);
-                }
+            // Quantities and prices need a reason
+            $numbersChanged = array_diff_key($old, array_flip(['supplier', 'date', 'commodity', 'unit', 'notes'])) != array_diff_key($new, array_flip(['supplier', 'date', 'commodity', 'unit', 'notes']));
+            if ($numbersChanged && trim((string) $request->reason) === '') {
+                throw ValidationException::withMessages(['reason' => 'Please write the reason for changing the quantities or prices.']);
             }
 
-            AuditLog::record('edit', $row, $before, $after, $request->reason);
+            $row->update([
+                'supplier_id' => $supplier->id, 'delivery_date' => $request->delivery_date, 'commodity' => trim($request->commodity), 'unit' => trim($request->unit),
+                'delivered' => $n['delivered'], 'unit_price' => $n['price'], 'sold_qty' => $n['sold'], 'sold_amount' => $n['amount'],
+                'left_qty' => $n['left'], 'notes' => $request->notes ?: null,
+            ]);
+
+            AuditLog::record('update', $row, $old, $new, trim((string) $request->reason) ?: null);
         });
 
-        $warnings = app(PastDeliveryDuplicates::class)->find($request->supplier_name, $request->delivery_date, [$request->commodity], $id);
-
-        return redirect()->route('past.index')->with('success', 'Delivery record updated.')->with('warnings', $warnings);
+        return redirect()->route('past.index')->with('success', 'Record saved.');
     }
 
     public function void(Request $request, $id)
@@ -159,12 +136,14 @@ class PastDeliveryController extends Controller
             }
         });
 
-        return back()->with('success', 'The delivery record has been voided.');
+        return back()->with('success', 'The record has been voided.');
     }
 
-    private function rules()
+    private function validateRecord(Request $request)
     {
-        return [
+        $request->merge(['supplier_name' => trim((string) $request->supplier_name), 'commodity' => trim((string) $request->commodity)]);
+
+        $request->validate([
             'supplier_name' => 'required|string|max:150',
             'delivery_date' => 'required|date|before_or_equal:today',
             'commodity'     => 'required|string|max:150',
@@ -174,34 +153,16 @@ class PastDeliveryController extends Controller
             'sold_qty'      => 'required|numeric|min:0',
             'sold_amount'   => 'nullable|numeric|min:0',
             'left_qty'      => 'nullable|numeric|min:0',
+            'address'       => 'nullable|string|max:200',
+            'contact_no'    => 'nullable|string|max:50',
             'notes'         => 'nullable|string|max:200',
-        ];
+            'reason'        => 'nullable|string|max:200',
+        ]);
     }
 
-    private function lineFrom(Request $request)
+    private function numbersInput(Request $request)
     {
-        return [
-            'delivered'   => $request->delivered,
-            'sold_qty'    => $request->sold_qty,
-            'unit_price'  => $request->unit_price,
-            'sold_amount' => $request->sold_amount,
-            'left_qty'    => $request->left_qty,
-        ];
-    }
-
-    private function snapshot(PastDelivery $row)
-    {
-        return [
-            'supplier'    => optional($row->supplier)->name,
-            'date'        => substr($row->delivery_date, 0, 10),
-            'commodity'   => $row->commodity,
-            'unit'        => $row->unit,
-            'delivered'   => round((float) $row->delivered, 2),
-            'unit_price'  => round((float) $row->unit_price, 2),
-            'sold_qty'    => round((float) $row->sold_qty, 2),
-            'sold_amount' => round((float) $row->sold_amount, 2),
-            'left_qty'    => round((float) $row->left_qty, 2),
-            'notes'       => $row->notes,
-        ];
+        return ['delivered' => $request->delivered, 'sold_qty' => $request->sold_qty, 'unit_price' => $request->unit_price,
+            'sold_amount' => $request->sold_amount, 'left_qty' => $request->left_qty];
     }
 }

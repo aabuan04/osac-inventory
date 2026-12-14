@@ -13,7 +13,7 @@
 
     $info = [];
     foreach ($products as $p) {
-        $info[strtolower($p->name)] = ['name' => $p->name, 'unit' => $p->unit, 'price' => (float) $p->sales_unit_price, 'stock' => (float) $p->stock];
+        $info[strtolower($p->name)] = ['name' => $p->name, 'unit' => $p->unit, 'price' => (float) $p->sales_unit_price, 'stock' => (float) $p->stock, 'bq' => (int) $p->bundle_qty, 'bg' => trim((string) $p->bundle_group) !== '' ? strtolower(trim($p->bundle_group)) : 'p' . $p->id, 'bp' => $p->bundle_price !== null ? (float) $p->bundle_price : null];
     }
     // When editing, the quantities already on this sale are available again
     $already = [];

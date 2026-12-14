@@ -6,7 +6,7 @@
 
     $info = [];
     foreach ($products as $p) {
-        $info[strtolower($p->name)] = ['unit' => $p->unit, 'price' => (float) $p->sales_unit_price];
+        $info[strtolower($p->name)] = ['unit' => $p->unit, 'price' => (float) $p->sales_unit_price, 'bq' => (int) $p->bundle_qty, 'bg' => trim((string) $p->bundle_group) !== '' ? strtolower(trim($p->bundle_group)) : 'p' . $p->id, 'bp' => $p->bundle_price !== null ? (float) $p->bundle_price : null];
     }
     $modes = ['cash' => 'Cash', 'credit' => 'Credit', 'gcash' => 'GCash', 'bank_transfer' => 'Bank Transfer'];
 @endphp
@@ -117,6 +117,32 @@
         return Object.prototype.hasOwnProperty.call(data.products, key) ? data.products[key] : null;
     }
 
+    function bundleTotals(items) {
+        var totals = items.map(function (it) { return isNaN(it.qty) || isNaN(it.amount) ? NaN : it.qty * it.amount; });
+        var pools = {};
+        items.forEach(function (it, i) {
+            var p = it.p;
+            if (p && p.bq >= 2 && p.bp !== null && !isNaN(totals[i]) && it.qty > 0 && Math.abs(it.amount - p.price) < 0.005) {
+                var key = p.bg + '|' + p.bq + '|' + p.bp + '|' + p.price;
+                (pools[key] = pools[key] || []).push(i);
+            }
+        });
+        Object.keys(pools).forEach(function (key) {
+            var idx = pools[key], p = items[idx[0]].p, qty = 0;
+            idx.forEach(function (i) { qty += items[i].qty; });
+            var groups = Math.floor(qty / p.bq + 1e-9);
+            var saving = Math.round(groups * (p.bq * p.price - p.bp) * 100) / 100;
+            if (groups < 1 || saving === 0) return;
+            var left = saving;
+            idx.forEach(function (i, n) {
+                var share = n === idx.length - 1 ? left : Math.round(saving * items[i].qty / qty * 100) / 100;
+                left = Math.round((left - share) * 100) / 100;
+                totals[i] = totals[i] - share;
+            });
+        });
+        return totals;
+    }
+
     function addRow() {
         var row = body.rows[body.rows.length - 1].cloneNode(true);
         row.querySelectorAll('input').forEach(function (i) { i.value = ''; i.placeholder = ''; delete i.dataset.auto; });
@@ -128,7 +154,7 @@
     }
 
     function update() {
-        var grand = 0;
+        var grand = 0, items = [], rowsList = [], buyer = '';
         Array.prototype.forEach.call(body.rows, function (row, idx) {
             var p = product(f(row, 'name').value);
             var unit = f(row, 'unit'), price = f(row, 'unit_price');
@@ -141,14 +167,26 @@
             price.placeholder = p ? money(p.price) : '';
             if (price.value === '' && p) amount = p.price;
 
-            var total = qty * amount;
-            row.querySelector('[data-total]').textContent = isNaN(total) ? '' : money(total);
-            if (!isNaN(total)) grand += Math.round(total * 100) / 100;
+            // Bundles are counted per buyer; a blank buyer below uses the buyer above
+            var who = (f(row, 'buyer_name').value.trim() + '|' + f(row, 'office_division').value.trim()).toLowerCase();
+            if (who !== '|') buyer = who;
+            items.push({ p: p, qty: qty, amount: amount, buyer: buyer });
+            rowsList.push(row);
 
             // A blank buyer on a row below the first uses the buyer above, so its payment box is not used
             var same = idx > 0 && f(row, 'name').value.trim() !== '' && f(row, 'buyer_name').value.trim() === '' && f(row, 'office_division').value.trim() === '';
             f(row, 'payment_mode').style.opacity = same ? '0.4' : '1';
             f(row, 'payment_mode').title = same ? 'Same payment as the buyer above' : '';
+        });
+        // Count the bundles of each buyer separately
+        var byBuyer = {};
+        items.forEach(function (it, i) { (byBuyer[it.buyer] = byBuyer[it.buyer] || []).push(i); });
+        Object.keys(byBuyer).forEach(function (k) {
+            var idx = byBuyer[k];
+            bundleTotals(idx.map(function (i) { return items[i]; })).forEach(function (total, n) {
+                rowsList[idx[n]].querySelector('[data-total]').textContent = isNaN(total) ? '' : money(total);
+                if (!isNaN(total)) grand += Math.round(total * 100) / 100;
+            });
         });
         form.querySelector('[data-grand]').textContent = money(grand);
 

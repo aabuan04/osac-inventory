@@ -11,6 +11,7 @@ use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\AuditLog;
 use App\Services\StockService;
+use App\Services\SystemStart;
 
 class SaleController extends Controller
 {
@@ -61,6 +62,7 @@ class SaleController extends Controller
     public function store(Request $request, StockService $stock)
     {
         $this->validateSale($request);
+        SystemStart::guard('sale_date', $request->sale_date);
 
         $isCredit = $request->payment_mode === 'credit';
 
@@ -120,6 +122,7 @@ class SaleController extends Controller
             'sale_date' => 'required|date',
             'paper_ref' => 'nullable|string|max:100',
         ]);
+        SystemStart::guard('sale_date', $request->sale_date);
 
         $modes = ['cash', 'credit', 'gcash', 'bank_transfer'];
         $rows = [];
@@ -479,6 +482,44 @@ class SaleController extends Controller
                 'price'   => $price,
                 'total'   => round($qty * $price, 2),
             ];
+        }
+
+        return $this->applyBundles($lines);
+    }
+
+    // Bundle price (for example 3 for 100). Lines sold at the list price are counted together per bundle group:
+    // every full bundle costs the bundle price and the leftover pieces cost the normal price. The saving is
+    // shared between the lines by quantity, so the line totals always add up to the bundle total.
+    private function applyBundles(array $lines)
+    {
+        $pools = [];
+
+        foreach ($lines as $idx => $line) {
+            $p = $line['product'];
+            if ($p->hasBundle() && $line['price'] == round((float) $p->sales_unit_price, 2) && $line['qty'] > 0) {
+                $pools[$p->bundleKey()][] = $idx;
+            }
+        }
+
+        foreach ($pools as $indexes) {
+            $p = $lines[$indexes[0]]['product'];
+            $price = round((float) $p->sales_unit_price, 2);
+            $bq = (int) $p->bundle_qty;
+            $qty = array_sum(array_map(function ($i) use ($lines) { return $lines[$i]['qty']; }, $indexes));
+            $groups = (int) floor($qty / $bq + 1e-9);
+            $saving = round($groups * ($bq * $price - (float) $p->bundle_price), 2);
+
+            if ($groups < 1 || $saving == 0.0) {
+                continue;
+            }
+
+            $left = $saving;
+            $last = end($indexes);
+            foreach ($indexes as $i) {
+                $share = $i === $last ? $left : round($saving * $lines[$i]['qty'] / $qty, 2);
+                $left = round($left - $share, 2);
+                $lines[$i]['total'] = round($lines[$i]['total'] - $share, 2);
+            }
         }
 
         return $lines;

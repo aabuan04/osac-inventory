@@ -11,6 +11,15 @@
                 <input type="text" name="name" class="form-control" maxlength="150" required value="{{ old('name', optional($supplier)->name) }}">
             </div>
             <div class="form-group">
+                <label>Supplier type</label>
+                <select name="type" class="form-control">
+                    <option value="">- Not set -</option>
+                    @foreach (\App\Models\Supplier::TYPES as $t)
+                        <option value="{{ $t }}" {{ old('type', optional($supplier)->type) === $t ? 'selected' : '' }}>{{ $t }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="form-group">
                 <label>Name of Association/Cooperative</label>
                 <input type="text" name="association" class="form-control" maxlength="150" value="{{ old('association', optional($supplier)->association) }}">
             </div>

@@ -61,9 +61,29 @@
                 </div>
             </div>
 
-            <div class="form-group">
-                <label>Reason for editing <small class="text-muted">(required if a price changes)</small></label>
-                <input type="text" name="reason" class="form-control" maxlength="200" value="{{ old('reason') }}">
+            <div class="form-row">
+                <div class="form-group col-md-3">
+                    <label>Bundle quantity <span class="text-muted small">(optional)</span></label>
+                    <input type="number" step="1" min="2" name="bundle_qty" class="form-control" placeholder="e.g. 3" value="{{ old('bundle_qty', $product->bundle_qty) }}">
+                </div>
+                <div class="form-group col-md-3">
+                    <label>Bundle price <span class="text-muted small">(optional)</span></label>
+                    <input type="number" step="0.01" min="0" name="bundle_price" class="form-control" placeholder="e.g. 100" value="{{ old('bundle_price', $product->bundle_price !== null ? $product->bundle_price + 0 : '') }}">
+                </div>
+                <div class="form-group col-md-3">
+                    <label>Bundle group <span class="text-muted small">(optional)</span></label>
+                    <input type="text" name="bundle_group" list="bundleGroups" autocomplete="off" class="form-control" placeholder="e.g. Veggie Chips" value="{{ old('bundle_group', $product->bundle_group) }}">
+                    <datalist id="bundleGroups">
+                        @foreach (\App\Models\Product::whereNotNull('bundle_group')->distinct()->pluck('bundle_group') as $g)
+                            <option value="{{ $g }}">
+                        @endforeach
+                    </datalist>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="col-12 text-muted small mb-3">
+                    Example: bundle quantity 3 and bundle price 100 means every 3 pieces cost 100, and the extra pieces cost the Sale Price each. Products with the same bundle group (and the same bundle and Sale Price) are counted together, so any 3 veggie chips cost 100. Leave the bundle blank for no bundle.
+                </div>
             </div>
 
             <p class="text-muted small">
