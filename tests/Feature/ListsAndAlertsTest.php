@@ -64,7 +64,10 @@ class ListsAndAlertsTest extends TestCase
         Product::create(['product_code' => 'E1', 'name' => 'Empty', 'category' => 'Misc', 'unit' => 'pc', 'stock' => 0, 'unit_price' => 1, 'sales_unit_price' => 2, 'reorder_level' => 5]);
         Product::create(['product_code' => 'N1', 'name' => 'Neg', 'category' => 'Misc', 'unit' => 'pc', 'stock' => -3, 'unit_price' => 1, 'sales_unit_price' => 2, 'reorder_level' => 5]);
 
-        $this->assertEquals(3, $this->get('/all-product')->viewData('products')->total());
+        $productsPage = $this->get('/all-product')
+            ->assertOk()
+            ->assertSee('table-actions-nowrap', false);
+        $this->assertEquals(3, $productsPage->viewData('products')->total());
         $this->assertEquals(2, $this->get('/all-product?category=Misc')->viewData('products')->total());
         $this->assertEquals(1, $this->get('/all-product?stock=negative')->viewData('products')->total());
         $this->assertEquals(1, $this->get('/all-product?stock=out')->viewData('products')->total());

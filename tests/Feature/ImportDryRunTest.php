@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Services\ImportDryRun;
+use App\Services\XlsxWriter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -62,5 +63,34 @@ class ImportDryRunTest extends TestCase
         $this->assertStringContainsString('nothing was saved', $text);
         $this->assertStringContainsString('"two" is not a number', $text);
         $this->assertStringContainsString('11/32/2026', $text);
+    }
+
+    public function test_dry_run_recognizes_the_combined_receiving_workbook_without_treating_summaries_as_sales()
+    {
+        $path = tempnam(storage_path('app'), 'import_dry_run_');
+
+        try {
+            XlsxWriter::make('Sheet1', [
+                ['Date Received', 'Supplier Name', 'Transaction Type', 'Product Name / Description', 'Quantity / Volume', 'Unit of Measurement', 'Unit Price (PHP)', 'Total Amount (PHP)', 'Sales (Unit)', 'Sales (peso)', 'Quantity left (unit)'],
+                ['2026-01-05', 'Example Cooperative', 'Consignment', 'Coffee', 10, 'packs', 20, 200, 3, 60, 7],
+                [null, null, null, 'Tea', 5, 'packs', 15, 75, null, null, null],
+            ], array_fill(0, 11, 18), $path);
+
+            $service = new ImportDryRun();
+            $before = $this->snapshot();
+            $report = $service->run($path);
+
+            $this->assertSame($before, $this->snapshot());
+            $this->assertSame('receiving', $report['sheets'][0]['type']);
+            $this->assertSame(1, $report['sheets'][0]['header_row']);
+            $this->assertSame(2, $report['receiving']['ok']);
+            $this->assertCount(1, $report['receiving']['suppliers']);
+            $this->assertSame(1, $report['receiving']['sales_summary_rows']);
+            $this->assertSame(1, $report['receiving']['stock_left_rows']);
+            $this->assertEmpty($report['sales']);
+            $this->assertStringContainsString('not treated as individual sales', $service->text($report));
+        } finally {
+            @unlink($path);
+        }
     }
 }

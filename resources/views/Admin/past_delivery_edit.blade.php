@@ -34,8 +34,8 @@
             </div>
             <div class="form-row">
                 <div class="form-group col-md-2">
-                    <label>Unit</label>
-                    <input type="text" name="unit" list="unitList" autocomplete="off" class="form-control" required value="{{ old('unit', $row->unit) }}">
+                    <label>Unit (choose or type)</label>
+                    <input type="text" name="unit" list="unitList" autocomplete="off" class="form-control" required placeholder="e.g. boxes, liters, bottles" value="{{ old('unit', $row->unit) }}">
                 </div>
                 <div class="form-group col-md-2">
                     <label>Quantity delivered</label>

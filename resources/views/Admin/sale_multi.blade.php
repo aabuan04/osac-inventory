@@ -32,7 +32,7 @@
                 </div>
             </div>
 
-            <p class="text-muted small mb-2">Leave the <b>Buyer</b> box blank to use the buyer from the row above (same sale). A blank unit price uses the product price. Credit needs a buyer name.</p>
+            <p class="text-muted small mb-2">Leave the <b>Buyer</b> box blank to use the buyer from the row above (same sale). Choose a suggested unit or type your own. A blank unit price uses the product price. Credit needs a buyer name.</p>
 
             <datalist id="buyerList">
                 @foreach ($buyers as $b)

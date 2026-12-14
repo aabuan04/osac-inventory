@@ -9,20 +9,23 @@ use App\Models\Product;
 class ImportDryRun
 {
     private $synonyms = [
-        'date'     => ['date', 'petsa'],
+        'date'     => ['date', 'petsa', 'date received'],
         'buyer'    => ['buyer', 'customer', 'name of buyer', 'name'],
         'office'   => ['office', 'division', 'office/division'],
-        'item'     => ['item', 'product', 'particulars', 'description'],
-        'qty'      => ['qty', 'quantity'],
-        'price'    => ['unit price', 'price', 'selling price'],
+        'item'     => ['item', 'product', 'particulars', 'description', 'product name / description'],
+        'qty'      => ['qty', 'quantity', 'quantity / volume'],
+        'price'    => ['unit price', 'price', 'selling price', 'unit price (php)'],
         'cost'     => ['cost price', 'cost', 'unit cost'],
-        'total'    => ['total', 'amount'],
+        'total'    => ['total', 'amount', 'total amount (php)'],
         'mode'     => ['mode', 'mode of payment', 'payment'],
-        'unit'     => ['unit', 'uom', 'unit of measure'],
+        'unit'     => ['unit', 'uom', 'unit of measure', 'unit of measurement'],
         'stock'    => ['stock', 'opening', 'beginning', 'stock (opening)', 'inventory'],
-        'supplier' => ['supplier'],
-        'terms'    => ['terms'],
+        'supplier' => ['supplier', 'supplier name'],
+        'terms'    => ['terms', 'transaction type'],
         'balance'  => ['balance', 'utang', 'credit balance'],
+        'sales_qty' => ['sales (unit)'],
+        'sales_amount' => ['sales (peso)'],
+        'stock_left' => ['quantity left (unit)'],
     ];
 
     public function run($path)
@@ -69,6 +72,8 @@ class ImportDryRun
         }
         foreach (array_slice($rows, 0, 6, true) as $row) {
             $h = array_map(function ($v) { return strtolower(trim((string) $v)); }, $row);
+            $map = $this->headerMap($row);
+            if (isset($map['supplier'], $map['date'], $map['item'])) return 'receiving';
             if (in_array('supplier', $h)) return 'receiving';
             if (array_intersect($h, ['buyer', 'customer']) && array_intersect($h, ['date'])) return 'sales';
             if (array_intersect($h, ['buyer', 'customer']) && array_intersect($h, ['balance'])) return 'credit';
@@ -84,16 +89,7 @@ class ImportDryRun
             return [null, []];
         }
         foreach (array_slice($rows, 0, 10, true) as $rn => $row) {
-            $map = [];
-            foreach ($row as $ci => $v) {
-                $h = strtolower(trim((string) $v));
-                foreach ($this->synonyms as $field => $list) {
-                    if (in_array($h, $list, true) && ! isset($map[$field])) {
-                        $map[$field] = $ci;
-                        break;
-                    }
-                }
-            }
+            $map = $this->headerMap($row);
             $need = ['products' => ['item'], 'sales' => ['date', 'item'], 'receiving' => ['date', 'item'], 'credit' => ['buyer', 'balance']][$type];
             if (count(array_intersect($need, array_keys($map))) === count($need)) {
                 if ($type === 'products' && isset($map['stock']) === false) {
@@ -105,6 +101,22 @@ class ImportDryRun
         }
 
         return [null, []];
+    }
+
+    private function headerMap($row)
+    {
+        $map = [];
+        foreach ($row as $ci => $v) {
+            $h = strtolower(trim((string) $v));
+            foreach ($this->synonyms as $field => $list) {
+                if (in_array($h, $list, true) && ! isset($map[$field])) {
+                    $map[$field] = $ci;
+                    break;
+                }
+            }
+        }
+
+        return $map;
     }
 
     private function cell($row, $map, $f)
@@ -237,24 +249,48 @@ class ImportDryRun
 
     private function receiving($name, $rows, $hdr, $map, &$r, &$productNames)
     {
+        $currentDate = null;
+        $currentSupplier = null;
         foreach ($rows as $rn => $row) {
             if ($rn <= $hdr) continue;
-            $date = $this->date($this->cell($row, $map, 'date'));
+            $dateRaw = $this->cell($row, $map, 'date');
+            $supplierRaw = $this->cell($row, $map, 'supplier');
+            if ($dateRaw !== null && trim((string) $dateRaw) !== '') $currentDate = $dateRaw;
+            if ($supplierRaw !== null && trim((string) $supplierRaw) !== '') $currentSupplier = $supplierRaw;
+
             $item = trim((string) $this->cell($row, $map, 'item'));
             $qty = $this->num($this->cell($row, $map, 'qty'));
+            $qtyRaw = $this->cell($row, $map, 'qty');
+            if ($item === '' && ($qtyRaw === null || trim((string) $qtyRaw) === '')) continue;
+
+            $date = $this->date($dateRaw ?: $currentDate);
+            $supplier = trim((string) ($supplierRaw ?: $currentSupplier));
             $bad = [];
-            if (! $date) $bad[] = 'date "' . $this->cell($row, $map, 'date') . '" cannot be read';
+            if (! $date) $bad[] = 'date "' . ($dateRaw ?: $currentDate) . '" cannot be read';
             if ($item === '') $bad[] = 'no item';
             if ($qty === null || $qty <= 0) $bad[] = 'quantity is not a number';
-            if (trim((string) $this->cell($row, $map, 'supplier')) === '') $bad[] = 'no supplier';
+            if ($supplier === '') $bad[] = 'no supplier';
             if ($bad) {
                 $r['problems'][] = ["$name row $rn", implode('; ', $bad)];
                 $r['receiving']['bad'] = ($r['receiving']['bad'] ?? 0) + 1;
                 continue;
             }
+
             $r['receiving']['ok'] = ($r['receiving']['ok'] ?? 0) + 1;
-            $r['receiving']['suppliers'][trim($this->cell($row, $map, 'supplier'))] = true;
+            $r['receiving']['suppliers'][$supplier] = true;
             $r['receiving']['items'][$item] = true;
+            if ($this->cell($row, $map, 'sales_qty') !== null || $this->cell($row, $map, 'sales_amount') !== null) {
+                $r['receiving']['sales_summary_rows'] = ($r['receiving']['sales_summary_rows'] ?? 0) + 1;
+            }
+            if ($this->cell($row, $map, 'stock_left') !== null) {
+                $r['receiving']['stock_left_rows'] = ($r['receiving']['stock_left_rows'] ?? 0) + 1;
+            }
+
+            $price = $this->num($this->cell($row, $map, 'price'));
+            $total = $this->num($this->cell($row, $map, 'total'));
+            if ($price !== null && $total !== null && abs($qty * $price - $total) > 0.01) {
+                $r['problems'][] = ["$name row $rn", 'Quantity x unit price (' . round($qty * $price, 2) . ') does not match Total Amount (' . $total . ').'];
+            }
         }
     }
 
@@ -375,6 +411,12 @@ class ImportDryRun
         $L[] = '7. RECEIVING';
         $rc = $r['receiving'];
         $L[] = '  Readable: ' . ($rc['ok'] ?? 0) . '   Not readable: ' . ($rc['bad'] ?? 0) . '   Suppliers: ' . count($rc['suppliers'] ?? []);
+        if (! empty($rc['sales_summary_rows'])) {
+            $L[] = '  Sales summary values appear on ' . $rc['sales_summary_rows'] . ' receiving lines; these are not treated as individual sales.';
+        }
+        if (! empty($rc['stock_left_rows'])) {
+            $L[] = '  Quantity-left values appear on ' . $rc['stock_left_rows'] . ' lines; these are not treated as opening stock.';
+        }
         $L[] = '';
         $L[] = '8. OPENING CREDIT PER BUYER';
         $L[] = '  ' . count($r['credit']) . ' buyers, total Php ' . number_format(array_sum(array_column($r['credit'], 'balance')), 2);

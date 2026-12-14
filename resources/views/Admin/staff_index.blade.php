@@ -75,6 +75,7 @@
                                 @endif
                             </td>
                             <td>
+                                <div class="table-actions">
                                 <form method="POST" action="{{ route('staff.password', $u->id) }}" class="form-inline d-inline-block mr-2">
                                     @csrf
                                     <input type="password" name="password" class="form-control form-control-sm mr-1" placeholder="New Password" minlength="8" required>
@@ -96,6 +97,7 @@
                                         <button type="submit" class="btn btn-sm btn-danger">Delete</button>
                                     </form>
                                 @endif
+                                </div>
                             </td>
                         </tr>
                     @endforeach

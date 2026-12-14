@@ -5,27 +5,26 @@
     $attention = $oldCredit->count() || $negativeStock->count() || $lowCount > 0;
 @endphp
 <style>
-    .dx { --g1:#14452a; --g2:#1b7a3a; --mute:#6f7f74; --line:#e1eae1; --ink:#16241b; }
     .dx-head { display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; margin-bottom:18px; }
-    .dx-head h2 { margin:0; font-weight:700; font-size:1.6rem; color:var(--ink); }
-    .dx-head small { color:var(--mute); }
-    .dx-tile { background:#fff; border-radius:16px; padding:20px 22px; height:100%; box-shadow:0 1px 3px rgba(20,60,30,.06); display:block; color:var(--ink); }
-    a.dx-tile:hover { text-decoration:none; color:var(--ink); box-shadow:0 3px 10px rgba(20,60,30,.12); }
-    .dx-lbl { font-size:.75rem; letter-spacing:.5px; text-transform:uppercase; color:var(--mute); font-weight:600; }
+    .dx-head h2 { margin:0; font-weight:700; font-size:1.6rem; color:var(--text); }
+    .dx-head small { color:var(--muted); }
+    .dx-tile { background:#fff; border-radius:16px; padding:20px 22px; height:100%; box-shadow:0 1px 3px rgba(20,60,30,.06); display:block; color:var(--text); }
+    a.dx-tile:hover { text-decoration:none; color:var(--text); box-shadow:0 3px 10px rgba(20,60,30,.12); }
+    .dx-lbl { font-size:.75rem; letter-spacing:.5px; text-transform:uppercase; color:var(--muted); font-weight:600; }
     .dx-val { font-size:1.6rem; white-space:nowrap; font-weight:700; line-height:1.2; margin-top:4px; }
     .dx-val.bad { color:#b3261e; }
-    .dx-sub { font-size:.8rem; color:var(--mute); }
+    .dx-sub { font-size:.8rem; color:var(--muted); }
     .dx-card { background:#fff; border-radius:16px; box-shadow:0 1px 3px rgba(20,60,30,.06); }
-    .dx-card-h { padding:16px 22px; border-bottom:1px solid var(--line); font-weight:700; font-size:1.05rem; }
+    .dx-card-h { padding:16px 22px; border-bottom:2px solid var(--gold); font-weight:700; font-size:1.05rem; }
     .dx-card-b { padding:8px 22px 16px; }
     .dx-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--line); }
     .dx-row:last-child { border-bottom:0; }
     .dx-dot { width:10px; height:10px; border-radius:50%; flex:none; margin-right:12px; }
     .dx-table { width:100%; font-size:.88rem; margin-top:6px; }
-    .dx-table th { font-size:.72rem; text-transform:uppercase; letter-spacing:.5px; color:var(--mute); border-bottom:1px solid var(--line); padding:8px 6px; }
+    .dx-table th { font-size:.72rem; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); border-bottom:1px solid var(--line); padding:8px 6px; }
     .dx-table td { border-bottom:1px solid var(--line); padding:9px 6px; }
     .dx-pill { display:inline-block; padding:2px 10px; border-radius:20px; font-size:.75rem; font-weight:600; }
-    .dx-pill.low { background:#fff3cd; color:#8a6500; }
+    .dx-pill.low { background:var(--gold-soft); color:#765600; }
     .dx-pill.out { background:#fde8e6; color:#b3261e; }
 </style>
 

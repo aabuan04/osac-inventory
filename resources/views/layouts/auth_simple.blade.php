@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title') | AMAD OSAC Inventory System</title>
     <link href="{{ asset('backend') }}/css/styles.css" rel="stylesheet">
-    <link href="{{ asset('css/amad.css') }}?v=5" rel="stylesheet">
+    <link href="{{ asset('css/amad.css') }}?v=8" rel="stylesheet">
     <style>
         .login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#dcebdc,#f3f8f3)}
         .login .card{width:100%;max-width:430px;border:0;padding:18px;border-radius:20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}

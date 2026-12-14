@@ -77,7 +77,7 @@
         @endforeach
     </datalist>
 
-    <p class="text-muted small mb-2">Press <b>Enter</b> to go to the next box and <b>Ctrl+Enter</b> to save. A blank unit price uses the product price.</p>
+    <p class="text-muted small mb-2">Press <b>Enter</b> to go to the next box and <b>Ctrl+Enter</b> to save. Choose a suggested unit or type your own. A blank unit price uses the product price.</p>
     <div class="alert alert-warning py-2 d-none" data-stock-warning></div>
 
     <div class="table-responsive">

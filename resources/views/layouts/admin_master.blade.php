@@ -32,6 +32,7 @@
             ['report.sales', 'Sales Analysis', 'fa-chart-pie'],
             ['report.inventory', 'Inventory Report', 'fa-chart-line'],
             ['audit.index', 'Activity Log', 'fa-history'],
+            ['csm.index', 'Client Feedback', 'fa-comment-alt'],
         ],
     ];
     if (auth()->user()->is_admin) {
@@ -58,10 +59,11 @@
     <link href="{{ asset('backend') }}/css/styles.css" rel="stylesheet">
     <link href="{{ asset('vendor/dataTables.bootstrap4.min.css') }}" rel="stylesheet">
     <link href="{{ asset('vendor/buttons.dataTables.min.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/amad.css') }}?v=5" rel="stylesheet">
+    <link href="{{ asset('css/amad.css') }}?v=8" rel="stylesheet">
     <script src="{{ asset('vendor/all.min.js') }}"></script>
     @include('Admin.partials.theme')
     @include('Admin.partials.print_css')
+    @yield('print_page_size')
     <style>
         @media print {
             .sb-topnav, #layoutSidenav_nav, footer, .amad-foot, .no-print { display: none !important; }

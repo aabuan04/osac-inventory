@@ -7,6 +7,7 @@ use App\Http\Controllers\SaleController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\StaffController;
+use App\Http\Controllers\CsmResponseController;
 
 Route::get('/', function () {
     return view('auth.login');
@@ -71,6 +72,16 @@ Route::get('/receiving-list', [ReceivingController::class, 'index'])->middleware
 Route::get('/receiving-new', [ReceivingController::class, 'create'])->middleware(['auth'])->name('receiving.create');
 Route::post('/receiving-save', [ReceivingController::class, 'store'])->middleware(['auth'])->name('receiving.store');
 Route::get('/receiving-view/{id}', [ReceivingController::class, 'show'])->middleware(['auth'])->name('receiving.show');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/csm-responses', [CsmResponseController::class, 'index'])->name('csm.index');
+    Route::get('/csm-responses/create', [CsmResponseController::class, 'create'])->name('csm.create');
+    Route::post('/csm-responses', [CsmResponseController::class, 'store'])->name('csm.store');
+    Route::get('/csm-responses/{id}/edit', [CsmResponseController::class, 'edit'])->name('csm.edit');
+    Route::put('/csm-responses/{id}', [CsmResponseController::class, 'update'])->name('csm.update');
+    Route::get('/csm-responses/{id}/print', [CsmResponseController::class, 'printForm'])->name('csm.print');
+    Route::get('/csm-responses/{id}', [CsmResponseController::class, 'show'])->name('csm.show');
+});
 
 //sales (OSAC Sales Form)
 Route::get('/sale-list', [SaleController::class, 'index'])->middleware(['auth'])->name('sale.index');

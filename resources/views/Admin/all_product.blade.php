@@ -72,16 +72,18 @@
                         <td>{{ $row->unit_price }}</td>
                         <td>{{ $row->sales_unit_price }}</td>
                         <td>
-                            <a href="{{ route('product.edit', $row->id) }}" class="btn btn-sm btn-info">Edit</a>
-                            <a href="{{ route('receiving.create') }}" class="btn btn-sm btn-success">Receive</a>
-                            <a href="{{ route('stock.adjust', ['product' => $row->id]) }}" class="btn btn-sm btn-warning">Adjust</a>
-                            <a href="{{ route('stock.history', $row->id) }}" class="btn btn-sm btn-secondary">History</a>
-                            <form method="POST" action="{{ route('product.delete', $row->id) }}" class="d-inline"
-                                  data-name="{{ $row->name }}" onsubmit="return askReason(this);">
-                                @csrf
-                                <input type="hidden" name="reason">
-                                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
-                            </form>
+                            <div class="table-actions table-actions-nowrap">
+                                <a href="{{ route('product.edit', $row->id) }}" class="btn btn-sm btn-info">Edit</a>
+                                <a href="{{ route('receiving.create') }}" class="btn btn-sm btn-success">Receive</a>
+                                <a href="{{ route('stock.adjust', ['product' => $row->id]) }}" class="btn btn-sm btn-warning">Adjust</a>
+                                <a href="{{ route('stock.history', $row->id) }}" class="btn btn-sm btn-secondary">History</a>
+                                <form method="POST" action="{{ route('product.delete', $row->id) }}" class="d-inline"
+                                      data-name="{{ $row->name }}" onsubmit="return askReason(this);">
+                                    @csrf
+                                    <input type="hidden" name="reason">
+                                    <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                     @endforeach

@@ -36,8 +36,8 @@
 
             <div class="form-row">
                 <div class="form-group col-md-3">
-                    <label>Unit (liter, kilo, bottle...)</label>
-                    <input type="text" name="unit" list="unitList" autocomplete="off" class="form-control" value="{{ old('unit', $product->unit) }}">
+                    <label>Unit (choose a suggestion or type your own)</label>
+                    <input type="text" name="unit" list="unitList" autocomplete="off" class="form-control" placeholder="e.g. boxes, liters, bottles" value="{{ old('unit', $product->unit) }}">
                     @include('Admin.partials.unit_list')
                 </div>
                 <div class="form-group col-md-3">

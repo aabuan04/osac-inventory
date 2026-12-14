@@ -22,6 +22,9 @@ class UnitDropdownTest extends TestCase
             $res = $this->get($url);
             $res->assertOk()->assertSee('list="unitList"', false)->assertSee('<datalist id="unitList">', false)
                 ->assertSee('value="sack"', false)->assertSee('value="bottle (500 ml)"', false);
+            foreach (['box', 'boxes', 'pack', 'packs', 'liter', 'liters', 'bottle', 'bottles', 'piece', 'pieces', 'kilogram', 'kilograms', 'gram', 'grams'] as $unit) {
+                $res->assertSee('value="' . $unit . '"', false);
+            }
         }
 
         // Typing a unit that is not on the list still works

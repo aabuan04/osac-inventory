@@ -77,7 +77,7 @@
         @endforeach
     </datalist>
 
-    <p class="text-muted small mb-2">Press <b>Enter</b> to go to the next box and <b>Ctrl+Enter</b> to save. New product names are added automatically. Selling Price is not on the paper and is optional.</p>
+    <p class="text-muted small mb-2">Press <b>Enter</b> to go to the next box and <b>Ctrl+Enter</b> to save. Choose a suggested unit or type your own. New product names are added automatically. Selling Price is not on the paper and is optional.</p>
 
     <div class="table-responsive">
         @include('Admin.partials.unit_list')
