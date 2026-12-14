@@ -11,7 +11,7 @@ use App\Models\Product;
 use App\Models\Supplier;
 use App\Models\Receiving;
 use App\Models\ReceivingItem;
-use App\Services\PastDeliveryService;
+use App\Services\SupplierRegistry;
 use App\Services\StockService;
 use App\Services\SystemStart;
 
@@ -65,10 +65,7 @@ class ReceivingController extends Controller
     {
         $this->validateReceiving($request);
 
-        // Before the system start date: keep it as history only (Supplier Records). Stock, cash and payables do not change.
-        if (SystemStart::isBefore($request->received_date)) {
-            return $this->saveAsRecords($request);
-        }
+        SystemStart::guard('received_date', $request->received_date);
 
         $receiving = DB::transaction(function () use ($request, $stock) {
             $receiving = Receiving::create([
@@ -102,39 +99,6 @@ class ReceivingController extends Controller
         return redirect()->route('receiving.show', $receiving->id)
             ->with('success', 'Receiving saved.')
             ->with('warnings', $this->warnings($receiving));
-    }
-
-    // A receiving dated before the system start date becomes one Supplier Record per line (history only).
-    // The paper has no sales columns, so Sold is 0 and Left equals Delivered until the record is edited.
-    private function saveAsRecords(Request $request)
-    {
-        $service = app(PastDeliveryService::class);
-        $terms = $request->terms === 'cod' ? 'Cash-on-Delivery' : 'Consignment';
-        $parts = array_filter([
-            trim((string) $request->paper_ref) !== '' ? 'Paper ref ' . trim($request->paper_ref) : null,
-            $terms,
-            trim((string) $request->notes) !== '' ? trim($request->notes) : null,
-        ]);
-        $notes = Str::limit(implode('. ', $parts), 200, '');
-
-        DB::transaction(function () use ($request, $service, $notes) {
-            $supplier = $service->supplier($request->supplier_name, [
-                'address' => $request->address, 'contact_no' => $request->contact_no, 'association' => $request->association,
-            ]);
-
-            foreach ($request->items as $item) {
-                $n = $service->numbers(['delivered' => $item['quantity'], 'sold_qty' => 0, 'unit_price' => $item['unit_price']]);
-                $service->create($supplier, $request->received_date, $item['name'], $item['unit'], $n, $notes);
-            }
-        });
-
-        session(['last_receiving_date' => $request->received_date]);
-
-        $start = \Carbon\Carbon::parse(SystemStart::date())->format('M d, Y');
-
-        return redirect()->route('past.index')->with('success',
-            'Saved as Supplier Records (history only), because the date is before the system start date (' . $start . '). '
-            . 'Stock, cash and payables were not changed. Sold is 0 and Left equals Delivered. Edit each record to enter the sales.');
     }
 
     public function show($id)
@@ -175,6 +139,9 @@ class ReceivingController extends Controller
             $oldItems = $receiving->items;
             $oldDate = substr($receiving->received_date, 0, 10);
             $newDate = \Carbon\Carbon::parse($request->received_date)->toDateString();
+            if ($newDate !== $oldDate) {
+                SystemStart::guard('received_date', $newDate);
+            }
 
             $lines = $this->buildLines($request->items, $oldItems);
 
@@ -297,8 +264,7 @@ class ReceivingController extends Controller
         })->values()->all();
         $request->merge(['items' => $items]);
 
-        $request->validate($extra + [
-            'supplier_name'      => 'required|string',
+        $request->validate($extra + app(SupplierRegistry::class)->selectionRules() + [
             'received_date'      => 'required|date',
             'terms'              => 'required|in:consignment,cod',
             'items'              => 'required|array|min:1',
@@ -354,14 +320,7 @@ class ReceivingController extends Controller
 
     private function supplier(Request $request)
     {
-        return Supplier::updateOrCreate(
-            ['name' => trim($request->supplier_name)],
-            [
-                'address'     => $request->address,
-                'contact_no'  => $request->contact_no,
-                'association' => $request->association,
-            ]
-        );
+        return app(SupplierRegistry::class)->fromRequest($request);
     }
 
     // Find each product; create it if it does not exist

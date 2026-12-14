@@ -11,9 +11,7 @@
                 <input type="date" name="start_date" class="form-control" value="{{ old('start_date', $start) }}">
                 <small class="form-text text-muted">
                     The day the system takes over from Excel. Leave it empty for no rule.
-                    When it is set: a receiving dated before it is saved as a Supplier Record (history only, stock and money do not change),
-                    and a sale, pull out or stock adjustment dated before it is refused.
-                    A receiving, sale, pull out or adjustment dated on or after it works normally.
+                    When set, new receiving, sales, pull outs and stock adjustments dated before it are refused. Keep older paper records separately. Record the counted existing inventory in Opening Stock once, then use normal transactions from this date onward. Existing saved records are not deleted.
                 </small>
             </div>
             @if ($start)

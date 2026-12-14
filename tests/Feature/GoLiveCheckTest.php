@@ -42,7 +42,7 @@ class GoLiveCheckTest extends TestCase
         $this->actingAs(User::factory()->create(['is_admin' => true]));
         AppSetting::create(['key' => 'system_start_date', 'value' => '2026-12-14']);
         CashOpening::create(['date' => '2026-12-14', 'amount' => 5000]);
-        $this->post('/opening-stock', ['rows' => [['name' => 'Rice', 'unit' => 'sack', 'quantity' => 5]]])->assertSessionHasNoErrors();
+        $this->post('/opening-stock', ['rows' => [['name' => 'Rice', 'unit' => 'sack', 'quantity' => 5, 'unit_price' => 50]]])->assertSessionHasNoErrors();
 
         $this->artisan('osac:golive-check')
             ->expectsOutput('OK       System start date: 2026-12-14')

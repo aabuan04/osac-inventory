@@ -146,7 +146,7 @@
         e.preventDefault();
 
         var all = Array.prototype.filter.call(
-            form.querySelectorAll('input:not([type=hidden]):not(:disabled), select, button[type=submit]'),
+            form.querySelectorAll('input:not([type=hidden]):not(:disabled):not([readonly]), select:not(:disabled), button[type=submit]'),
             function (el) { return el === e.target || el.type !== 'radio' || el.checked; }
         );
         var target = all[all.indexOf(e.target) + 1];

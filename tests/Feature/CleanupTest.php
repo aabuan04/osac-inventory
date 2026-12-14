@@ -26,7 +26,7 @@ class CleanupTest extends TestCase
         $user->save();
         $this->actingAs($user);
 
-        foreach (['/dashboard', '/all-product', '/receiving-list', '/receiving-new', '/sale-list', '/sale-new', '/credit-unpaid', '/report-daily', '/report-inventory', '/staff', '/stock-adjust', '/activity-log', '/customers', '/suppliers', '/expenses', '/cash-advances'] as $url) {
+        foreach (['/dashboard', '/all-product', '/receiving-list', '/receiving-new', '/sale-list', '/sale-new', '/credit-unpaid', '/report-daily', '/report-inventory', '/staff', '/stock-adjust', '/activity-log', '/customers', '/supplier-directory', '/expenses', '/cash-advances'] as $url) {
             $html = $this->get($url)->assertOk()->getContent();
 
             preg_match_all('/href="http:\/\/localhost(\/[a-z-]+)"/', $html, $m);

@@ -24,7 +24,7 @@
                 <a class="btn btn-danger" target="_blank" href="{{ route('report.control.print', ['supplier_id' => $supplierId]) }}"><i class="fas fa-file-pdf"></i> Print / Save as PDF</a>
             @endif
         </form>
-        <p class="text-muted small">One row per delivery. Sales use up the oldest delivery first. Quantity left = delivered - sold - pulled out. Expiry date is left blank to be written by hand.</p>
+        <p class="text-muted small">Recorded deliveries and verified opening stock only. Blank sales and balance cells mean not tracked per delivery. Historical amounts are retained.</p>
 
         @if ($report)
             <p class="mb-3">
@@ -44,12 +44,12 @@
                         @forelse ($report['rows'] as $x)
                             <tr>
                                 <td class="text-nowrap">{{ \Carbon\Carbon::parse($x['date'])->format('m/d/Y') }}</td>
-                                <td>{{ $x['commodity'] }}@if ($x['history']) <small>(history)</small>@endif</td>
+                                <td>{{ $x['commodity'] }}@if ($x['history']) <small>(history)</small>@elseif ($x['opening']) <small>(opening stock)</small>@endif</td>
                                 <td class="num">{{ $q($x['delivered']) }} {{ $x['unit'] }}</td>
-                                <td class="num">{{ number_format($x['price'], 2) }}</td>
-                                <td class="num">{{ $q($x['sold']) }}</td>
-                                <td class="num">{{ number_format($x['sales'], 2) }}</td>
-                                <td class="num">{{ $q($x['left']) }}</td>
+                                <td class="num">{{ $x['price'] === null ? '' : number_format($x['price'], 2) }}</td>
+                                <td class="num">{{ $x['sold'] === null ? '' : $q($x['sold']) }}</td>
+                                <td class="num">{{ $x['sales'] === null ? '' : number_format($x['sales'], 2) }}</td>
+                                <td class="num">{{ $x['left'] === null ? '' : $q($x['left']) }}</td>
                                 <td class="text-nowrap">{{ \Carbon\Carbon::parse($report['processed'])->format('m/d/Y') }}</td>
                                 <td></td>
                             </tr>
@@ -58,7 +58,7 @@
                         @endforelse
                     </tbody>
                     <tfoot>
-                        <tr class="font-weight-bold"><td colspan="5" class="text-right">TOTAL</td><td class="num">{{ number_format($report['total_sales'], 2) }}</td><td colspan="3"></td></tr>
+                        <tr class="font-weight-bold"><td colspan="5" class="text-right">Recorded historical sales only</td><td class="num">{{ number_format($report['total_sales'], 2) }}</td><td colspan="3"></td></tr>
                     </tfoot>
                 </table>
             </div>

@@ -93,6 +93,35 @@
             <button type="submit" class="btn btn-success">Save</button>
             <a href="{{ route('all.product') }}" class="btn btn-secondary">Cancel</a>
         </form>
+
+        <hr class="my-4">
+
+        <h5>Supplier Information</h5>
+        <form method="POST" action="{{ route('product.opening-supplier', $product->id) }}">
+            @csrf
+            <input type="hidden" name="scope" value="product">
+
+            <div class="form-group">
+                <label for="supplier_id">Verified Supplier Name</label>
+                <select name="supplier_id" id="supplier_id" class="form-control">
+                    <option value="">Not yet identified</option>
+                    @foreach ($suppliers as $supplier)
+                        <option value="{{ $supplier->id }}" @selected((string) old('supplier_id', $product->supplier_id) === (string) $supplier->id)>
+                            {{ $supplier->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="form-check mb-3">
+                <input type="checkbox" class="form-check-input" name="confirmed" value="1" id="supplier_confirmed" required>
+                <label class="form-check-label" for="supplier_confirmed">
+                    I confirm this supplier assignment.
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save Supplier Information</button>
+        </form>
     </div>
 </div>
 @endsection

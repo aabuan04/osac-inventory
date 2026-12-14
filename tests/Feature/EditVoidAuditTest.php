@@ -193,6 +193,7 @@ class EditVoidAuditTest extends TestCase
         $this->post('/product-delete/' . $product->id, ['reason' => 'Discontinued']);
 
         $this->assertEquals(['edit', 'adjust', 'delete'], AuditLog::orderBy('id')->pluck('action')->all());
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
         $this->get('/activity-log')->assertOk()->assertSee('Discontinued');
     }
 }

@@ -126,6 +126,7 @@ class PartialPaymentTest extends TestCase
         $this->get('/credit-unpaid')->assertOk()->assertSee('120.00');
         $this->get('/sale-view/' . $first->id)->assertOk()->assertSee('PARTIAL');
         $this->get('/sale-list')->assertOk()->assertSee('Partial');
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
         $this->get('/activity-log')->assertOk()->assertSee('Recorded payment');
     }
 

@@ -33,15 +33,15 @@ class OsacSalesReportTest extends TestCase
         $sale('2026-11-28', 'Ana', 'Rice', 4);   // other month
     }
 
-    public function test_rows_are_grouped_per_day_enterprise_and_product()
+    public function test_rows_are_grouped_per_day_and_product_without_supplier_allocation()
     {
         $r = $this->get('/report-osac-sales?month=2026-12')->assertOk()->viewData('report');
 
         $this->assertCount(3, $r['rows']);
-        $this->assertSame('Sup A', $r['rows'][0]['enterprise']);
+        $this->assertSame('', $r['rows'][0]['enterprise']);
         $this->assertEquals(5, $r['rows'][0]['volume']);
         $this->assertEquals(500, $r['rows'][0]['sales']);
-        $this->assertSame('Sup B', $r['rows'][1]['enterprise']);
+        $this->assertSame('', $r['rows'][1]['enterprise']);
         $this->assertEquals(90, $r['rows'][1]['sales']);
         $this->assertEquals(690, $r['total_sales']);
     }

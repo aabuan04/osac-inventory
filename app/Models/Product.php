@@ -12,19 +12,59 @@ class Product extends Model
 
     protected $guarded = [];
 
-    // True when this product has a bundle price (for example 3 for 100).
-    public function hasBundle()
+    // Manually verified product supplier.
+    public function supplier()
     {
-        return (int) $this->bundle_qty >= 2 && $this->bundle_price !== null;
+        return $this->belongsTo(Supplier::class)
+            ->withTrashed();
     }
 
-    // Products with the same bundle group (and the same bundle) are counted together. Without a group,
-    // the product is counted alone.
+    // Original opening stock movement.
+    public function openingMovement()
+    {
+        return $this->hasOne(StockMovement::class)
+            ->where('type', 'opening')
+            ->where('quantity', '>', 0)
+            ->orderBy('id');
+    }
+
+    // Suppliers recorded in valid receiving transactions.
+    public function recordedReceivings()
+    {
+        return $this->hasManyThrough(
+            Receiving::class,
+            ReceivingItem::class,
+            'product_id',
+            'id',
+            'id',
+            'receiving_id'
+        )->where('receivings.status', 'active');
+    }
+
+    public function getRecordedSuppliersAttribute()
+    {
+        return $this->recordedReceivings
+            ->pluck('supplier')
+            ->filter()
+            ->unique('id')
+            ->values();
+    }
+
+    public function hasBundle()
+    {
+        return (int) $this->bundle_qty >= 2
+            && $this->bundle_price !== null;
+    }
+
     public function bundleKey()
     {
         $group = trim((string) $this->bundle_group);
 
-        return ($group !== '' ? strtolower($group) : 'p' . $this->id)
-            . '|' . (int) $this->bundle_qty . '|' . round((float) $this->bundle_price, 2) . '|' . round((float) $this->sales_unit_price, 2);
+        return ($group !== ''
+                ? strtolower($group)
+                : 'p' . $this->id)
+            . '|' . (int) $this->bundle_qty
+            . '|' . round((float) $this->bundle_price, 2)
+            . '|' . round((float) $this->sales_unit_price, 2);
     }
 }

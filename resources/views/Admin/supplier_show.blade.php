@@ -1,99 +1,242 @@
+
 @extends('layouts.admin_master')
+
 @section('content')
-@php
-    $modes = ['cash' => 'Cash', 'gcash' => 'GCash', 'bank_transfer' => 'Bank Transfer'];
-    $lastDate = old('date', session('last_cash_date', date('Y-m-d')));
-@endphp
-<div class="mb-3"><a href="{{ route('supplier.index') }}" class="btn btn-secondary">Back</a></div>
+
 @include('Admin.partials.messages')
+
+{{-- Supplier information --}}
 <div class="card mb-4">
-    <div class="card-header">Supplier: {{ $supplier->name }}</div>
-    <div class="card-body">
-        <div class="alert alert-warning">
-            Payable: Php {{ number_format($payable, 2) }} &middot; Paid: Php {{ number_format($paid, 2) }} &middot; <b>Balance: Php {{ number_format($balance, 2) }}</b>
-            @if ($balance < 0) <div class="small">A negative balance means more was paid than is now owed (for example after a receiving or sale was voided).</div> @endif
+    <div class="card-header d-flex align-items-center justify-content-between flex-wrap">
+        <span>
+            <i class="fas fa-address-card mr-1"></i>
+            {{ $supplier->name }}
+        </span>
+
+        <div>
+            <a href="{{ route('supplier.directory') }}" class="btn btn-sm btn-light">
+                Back to Suppliers
+            </a>
+
+            @unless ($supplier->trashed())
+                <a href="{{ route('supplier.edit', $supplier->id) }}"
+                   class="btn btn-sm btn-success">
+                    Edit Supplier
+                </a>
+            @endunless
         </div>
-        @if ($balance > 0)
-            <form method="POST" action="{{ route('supplier.pay', $supplier->id) }}">
-                @csrf
-                <div class="form-row">
-                    <div class="form-group col-md-2"><label>Date</label><input type="date" name="date" class="form-control" value="{{ $lastDate }}" required></div>
-                    <div class="form-group col-md-2"><label>Amount</label><input type="number" step="0.01" min="0.01" name="amount" class="form-control" value="{{ old('amount') }}" required></div>
-                    <div class="form-group col-md-2"><label>Method</label>
-                    <select name="method" class="form-control" required>
-                        @foreach (['cash' => 'Cash', 'gcash' => 'GCash', 'bank_transfer' => 'Bank Transfer'] as $v => $l)
-                            <option value="{{ $v }}" {{ old('method') == $v ? 'selected' : '' }}>{{ $l }}</option>
-                        @endforeach
-                    </select>
-                    </div>
-                    <div class="form-group col-md-3"><label>Reference No.</label><input type="text" name="reference_no" class="form-control" maxlength="100" value="{{ old('reference_no') }}"></div>
-                    <div class="form-group col-md-3"><label>Notes</label><input type="text" name="notes" class="form-control" maxlength="200" value="{{ old('notes') }}"></div>
+    </div>
+
+    <div class="card-body">
+        <div class="row">
+            @foreach ([
+                'Supplier ID' => $supplier->supplier_code,
+                'Category' => $supplier->category_label,
+                'Address' => $supplier->address,
+                'Telephone / Mobile' => $supplier->contact_no,
+                'Association / Cooperative' => $supplier->association
+            ] as $label => $value)
+
+                <div class="col-md-4 mb-3">
+                    <small class="text-muted">{{ $label }}</small>
+                    <div>{{ $value ?: 'Not recorded' }}</div>
                 </div>
-                <button type="submit" class="btn btn-success">Save Payment</button>
-            </form>
-        @endif
+
+            @endforeach
+        </div>
     </div>
 </div>
 
+{{-- Receiving history --}}
 <div class="card mb-4">
-    <div class="card-header">Deliveries</div>
-    <div class="card-body"><div class="table-responsive">
-        <table class="table table-bordered table-sm mb-0">
-            <thead><tr><th>Date</th><th>Receiving</th><th>Terms</th><th>Product</th><th class="text-right">Received</th><th class="text-right">Sold</th><th class="text-right">Unit price</th><th class="text-right">Payable</th></tr></thead>
-            <tbody>
-                @forelse ($lines as $l)
+    <div class="card-header">Receiving history</div>
+
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered">
+                <thead>
                     <tr>
-                        <td>{{ \Carbon\Carbon::parse($l['item']->receiving->received_date)->format('M d, Y') }}</td>
-                        <td><a href="{{ route('receiving.show', $l['item']->receiving_id) }}">#{{ $l['item']->receiving_id }}</a></td>
-                        <td>{{ $l['item']->receiving->terms == 'cod' ? 'COD' : 'Consignment' }}</td>
-                        <td>{{ $l['item']->product->name }}</td>
-                        <td class="text-right">{{ $l['item']->quantity + 0 }}</td>
-                        <td class="text-right">{{ $l['sold'] }}</td>
-                        <td class="text-right">{{ number_format($l['item']->unit_price, 2) }}</td>
-                        <td class="text-right">{{ number_format($l['payable'], 2) }}</td>
+                        <th>Date</th>
+                        <th>Receiving / Paper Ref</th>
+                        <th>Terms</th>
+                        <th>Total (Php)</th>
+                        <th>Status</th>
+                        <th>Action</th>
                     </tr>
-                @empty
-                    <tr><td colspan="8" class="text-center text-muted">No deliveries.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div></div>
+                </thead>
+
+                <tbody>
+                    @forelse ($receivings as $r)
+                        <tr>
+                            <td>
+                                {{ \Carbon\Carbon::parse($r->received_date)->format('M d, Y') }}
+                            </td>
+                            <td>#{{ $r->id }} {{ $r->paper_ref }}</td>
+                            <td>{{ $r->terms === 'cod' ? 'COD' : 'Consignment' }}</td>
+                            <td>{{ number_format((float) $r->items_total, 2) }}</td>
+                            <td>
+                                <span class="badge badge-{{ $r->status === 'void' ? 'secondary' : 'success' }}">
+                                    {{ ucfirst($r->status) }}
+                                </span>
+                            </td>
+                            <td>
+                                <a href="{{ route('receiving.show', $r->id) }}"
+                                   class="btn btn-sm btn-info">
+                                    View / Print
+                                </a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="text-center text-muted">
+                                No receiving records yet.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        {{ $receivings->links('pagination::bootstrap-4') }}
+    </div>
 </div>
 
-<div class="card mb-4">
-    <div class="card-header">Payments</div>
-    <div class="card-body"><div class="table-responsive">
-        <table class="table table-bordered table-sm mb-0">
-            <thead><tr><th>Date</th><th class="text-right">Amount</th><th>Method</th><th>Reference No.</th><th>Notes</th><th>By</th><th>Action</th></tr></thead>
-            <tbody>
-                @forelse ($payments as $m)
-                    <tr @if ($m->voided_at) class="text-muted" @endif>
-                        <td>{{ \Carbon\Carbon::parse($m->date)->format('M d, Y') }}</td>
-                        <td class="text-right">@if ($m->voided_at)<del>{{ number_format($m->amount, 2) }}</del>@else{{ number_format($m->amount, 2) }}@endif</td>
-                        <td>{{ $modes[$m->method] ?? $m->method }}</td>
-                        <td>{{ $m->reference_no }}</td>
-                        <td>{{ $m->notes }}</td>
-                        <td>{{ optional($m->user)->name ?: '-' }}</td>
-                        <td>
-                            @if ($m->voided_at)
-                                Voided: {{ $m->void_reason }}
-                            @else
-                                <form method="POST" action="{{ route('supplier.payment.void', $m->id) }}"
-                                      data-action-type="reason" data-action-title="Void supplier payment"
-                                      data-action-message="Please provide a reason for voiding this supplier payment."
-                                      data-action-field="void_reason" data-action-maxlength="200" data-action-confirm="Void payment">
-                                    @csrf
-                                    <input type="hidden" name="void_reason">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Void</button>
-                                </form>
-                            @endif
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="7" class="text-center text-muted">No payments yet.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div></div>
-</div>
+{{-- Opening stock --}}
+@if ($opening->count())
+    <div class="card mb-4">
+        <div class="card-header">
+            Opening stock attributed to this supplier
+        </div>
+
+        <div class="card-body">
+            <p class="small text-muted">
+                Verified opening stock only. These are not new deliveries.
+            </p>
+
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Product</th>
+                            <th>Quantity</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach ($opening as $m)
+                            <tr>
+                                <td>
+                                    {{ \Carbon\Carbon::parse($m->movement_date)->format('M d, Y') }}
+                                </td>
+                                <td>{{ optional($m->product)->name }}</td>
+                                <td>
+                                    {{ $m->quantity + 0 }}
+                                    {{ optional($m->product)->unit }}
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+@endif
+
+{{-- Historical deliveries --}}
+@if ($history->total())
+    <div class="card mb-4">
+        <div class="card-header">
+            Historical Deliveries (Read-only Reference)
+        </div>
+
+        <div class="card-body">
+            <p class="small text-muted">
+                Previously encoded records; no past encoding is required for the new system.
+            </p>
+
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Product</th>
+                            <th>Delivered</th>
+                            <th>Sold</th>
+                            <th>Notes</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach ($history as $r)
+                            <tr>
+                                <td>
+                                    {{ \Carbon\Carbon::parse($r->delivery_date)->format('M d, Y') }}
+                                </td>
+                                <td>{{ $r->commodity }}</td>
+                                <td>{{ $r->delivered + 0 }} {{ $r->unit }}</td>
+                                <td>{{ $r->sold_qty + 0 }}</td>
+                                <td>{{ $r->notes }}</td>
+                                <td>
+                                    {{ $r->voided_at ? 'Voided' : 'Active' }}
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+
+            {{ $history->links('pagination::bootstrap-4') }}
+        </div>
+    </div>
+@endif
+
+{{-- Historical payments --}}
+@if ($payments->count())
+    <div class="card mb-4">
+        <div class="card-header">
+            Historical payments (Read-only)
+        </div>
+
+        <div class="card-body">
+            <p class="small text-muted">
+                Previously recorded payments are retained for audit and cash reports.
+            </p>
+
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Amount (Php)</th>
+                            <th>Method</th>
+                            <th>Reference</th>
+                            <th>Notes</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach ($payments as $p)
+                            <tr>
+                                <td>
+                                    {{ \Carbon\Carbon::parse($p->date)->format('M d, Y') }}
+                                </td>
+                                <td>{{ number_format($p->amount, 2) }}</td>
+                                <td>{{ $p->method }}</td>
+                                <td>{{ $p->reference_no }}</td>
+                                <td>{{ $p->notes }}</td>
+                                <td>
+                                    {{ $p->voided_at ? 'Voided: ' . $p->void_reason : 'Recorded' }}
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+@endif
+
 @endsection

@@ -10,5 +10,5 @@
 </div>
 @endsection
 @section('script')
-<script src="{{ asset('js/encoding.js') }}?v=2"></script>
+<script src="{{ asset('js/encoding.js') }}?v=3"></script>
 @endsection

@@ -7,7 +7,7 @@ use App\Models\PastDelivery;
 use App\Models\Supplier;
 use Illuminate\Validation\ValidationException;
 
-// Saves old, finished deliveries as history. This never changes stock, cash or supplier payables.
+// Saves old, finished deliveries as history. This never changes stock or cash.
 class PastDeliveryService
 {
     // Work out the numbers of one line. $key is the error field name (for example "sold_qty" or "items.0.sold_qty").
@@ -35,18 +35,7 @@ class PastDeliveryService
     // Find the supplier by name (any letter case) or add it; fill in blanks only, never wipe what is already saved
     public function supplier($name, array $details = [])
     {
-        $supplier = Supplier::whereRaw('LOWER(name) = ?', [strtolower(trim($name))])->first() ?: Supplier::create(['name' => trim($name)]);
-
-        foreach (['address', 'contact_no', 'association'] as $k) {
-            if (!empty($details[$k]) && !$supplier->{$k}) {
-                $supplier->{$k} = $details[$k];
-            }
-        }
-        if ($supplier->isDirty()) {
-            $supplier->save();
-        }
-
-        return $supplier;
+        return app(SupplierRegistry::class)->byLegacyName($name, $details);
     }
 
     public function create(Supplier $supplier, $date, $commodity, $unit, array $n, $notes)

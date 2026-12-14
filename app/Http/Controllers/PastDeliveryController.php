@@ -6,21 +6,24 @@ use App\Models\AuditLog;
 use App\Models\PastDelivery;
 use App\Models\Supplier;
 use App\Services\PastDeliveryService;
+use App\Services\SupplierRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 // Supplier Records: delivery records typed straight from the paper, as history only.
-// They never change stock, cash or supplier payables. They show on the supplier's Inventory Control Sheet.
+// They never change stock or cash. They show on the supplier's Inventory Control Sheet.
 class PastDeliveryController extends Controller
 {
     public function index(Request $request)
     {
         $q = trim((string) $request->q);
+        $supplierId = (int) $request->supplier_id;
         $month = preg_match('/^\d{4}-\d{2}$/', (string) $request->month) ? $request->month : '';
         $status = in_array($request->status, ['void', 'all']) ? $request->status : 'active';
 
         $base = PastDelivery::with('supplier', 'user')
+            ->when($supplierId > 0, function ($query) use ($supplierId) { $query->where('supplier_id', $supplierId); })
             ->when($status === 'active', function ($query) { $query->whereNull('voided_at'); })
             ->when($status === 'void', function ($query) { $query->whereNotNull('voided_at'); })
             ->when($q !== '', function ($query) use ($q) {
@@ -38,16 +41,16 @@ class PastDeliveryController extends Controller
             'sales' => round((float) $active->sum('sold_amount'), 2),
         ];
 
-        $rows = $base->orderByDesc('delivery_date')->orderByDesc('id')->paginate(30)->appends($request->only('q', 'month', 'status'));
+        $rows = $base->orderByDesc('delivery_date')->orderByDesc('id')->paginate(30)->appends($request->only('q', 'month', 'status', 'supplier_id'));
 
         $months = PastDelivery::selectRaw("substr(delivery_date, 1, 7) as m")->distinct()->orderByDesc('m')->pluck('m');
 
-        return view('Admin.supplier_records', compact('rows', 'q', 'month', 'months', 'status', 'tiles'));
+        return view('Admin.supplier_records', compact('rows', 'q', 'month', 'months', 'status', 'tiles', 'supplierId'));
     }
 
     public function create()
     {
-        return view('Admin.supplier_record_form', ['record' => null, 'suppliers' => Supplier::orderBy('name')->get()]);
+        return view('Admin.supplier_record_form', ['record' => null, 'selectedSupplierId' => (int) request('supplier_id'), 'suppliers' => Supplier::orderBy('name')->get()]);
     }
 
     public function store(Request $request)
@@ -56,16 +59,17 @@ class PastDeliveryController extends Controller
         $service = app(PastDeliveryService::class);
         $n = $service->numbers($this->numbersInput($request));
 
-        DB::transaction(function () use ($request, $service, $n) {
-            $supplier = $service->supplier($request->supplier_name, ['address' => $request->address, 'contact_no' => $request->contact_no]);
+        $supplierId = DB::transaction(function () use ($request, $service, $n) {
+            $supplier = app(SupplierRegistry::class)->fromRequest($request);
             $service->create($supplier, $request->delivery_date, $request->commodity, $request->unit, $n, $request->notes);
+            return $supplier->id;
         });
 
         $request->session()->put('last_past_date', $request->delivery_date);
 
         // "Save and add another" keeps the supplier and date, so a paper with many items is quick to enter
         if ($request->again) {
-            return redirect()->route('past.create')->withInput($request->only('supplier_name', 'delivery_date'))->with('success', 'Record saved. Add the next one.');
+            return redirect()->route('past.create')->withInput(['supplier_id' => $supplierId] + $request->only('supplier_name', 'delivery_date'))->with('success', 'Record saved. Add the next one.');
         }
 
         return redirect()->route('past.index')->with('success', 'Record saved (history only: stock and money are not changed).');
@@ -89,7 +93,7 @@ class PastDeliveryController extends Controller
                 throw ValidationException::withMessages(['supplier_name' => 'A voided record cannot be edited.']);
             }
 
-            $supplier = $service->supplier($request->supplier_name, ['address' => $request->address, 'contact_no' => $request->contact_no]);
+            $supplier = app(SupplierRegistry::class)->fromRequest($request);
 
             $snap = function ($supplierName, $date, $commodity, $unit, $d, $p, $s, $a, $l, $notes) {
                 return ['supplier' => $supplierName, 'date' => $date, 'commodity' => $commodity, 'unit' => $unit, 'delivered' => (float) $d,
@@ -143,8 +147,7 @@ class PastDeliveryController extends Controller
     {
         $request->merge(['supplier_name' => trim((string) $request->supplier_name), 'commodity' => trim((string) $request->commodity)]);
 
-        $request->validate([
-            'supplier_name' => 'required|string|max:150',
+        $request->validate(app(SupplierRegistry::class)->selectionRules() + [
             'delivery_date' => 'required|date|before_or_equal:today',
             'commodity'     => 'required|string|max:150',
             'unit'          => 'required|string|max:50',

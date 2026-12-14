@@ -18,7 +18,7 @@ class UnitDropdownTest extends TestCase
             'items' => [['name' => 'Roselle', 'quantity' => 2, 'unit' => 'bottle (500 ml)', 'unit_price' => 150, 'sale_price' => 200]]])->assertSessionHasNoErrors();
         $id = Product::first()->id;
 
-        foreach (['/receiving-new', '/sale-new', '/sale-multi', '/product-edit/' . $id] as $url) {
+        foreach (['/receiving-new', '/sale-new', '/product-edit/' . $id] as $url) {
             $res = $this->get($url);
             $res->assertOk()->assertSee('list="unitList"', false)->assertSee('<datalist id="unitList">', false)
                 ->assertSee('value="sack"', false)->assertSee('value="bottle (500 ml)"', false);

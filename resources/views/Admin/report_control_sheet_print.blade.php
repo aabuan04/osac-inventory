@@ -45,6 +45,7 @@
     <b>Address:</b> {{ $report['supplier']->address }}<br>
     <b>Contact Number:</b> {{ $report['supplier']->contact_no }}
 </div>
+<p>Blank sales and balance cells mean not tracked per delivery. Historical amounts are retained.</p>
 <table>
     <thead>
         <tr>
@@ -56,19 +57,19 @@
         @foreach ($report['rows'] as $x)
             <tr>
                 <td class="d">{{ \Carbon\Carbon::parse($x['date'])->format('m/d/Y') }}</td>
-                <td>{{ $x['commodity'] }}@if ($x['history']) <small>(history)</small>@endif</td>
+                <td>{{ $x['commodity'] }}@if ($x['history']) <small>(history)</small>@elseif ($x['opening']) <small>(opening stock)</small>@endif</td>
                 <td class="num">{{ $q($x['delivered']) }} {{ $x['unit'] }}</td>
-                <td class="num">{{ number_format($x['price'], 2) }}</td>
-                <td class="num">{{ $q($x['sold']) }}</td>
-                <td class="num">{{ number_format($x['sales'], 2) }}</td>
-                <td class="num">{{ $q($x['left']) }}</td>
+                <td class="num">{{ $x['price'] === null ? '' : number_format($x['price'], 2) }}</td>
+                <td class="num">{{ $x['sold'] === null ? '' : $q($x['sold']) }}</td>
+                <td class="num">{{ $x['sales'] === null ? '' : number_format($x['sales'], 2) }}</td>
+                <td class="num">{{ $x['left'] === null ? '' : $q($x['left']) }}</td>
                 <td class="d">{{ \Carbon\Carbon::parse($report['processed'])->format('m/d/Y') }}</td>
                 <td></td>
             </tr>
         @endforeach
     </tbody>
     <tfoot>
-        <tr><td colspan="5" style="text-align:right">TOTAL</td><td class="num">{{ number_format($report['total_sales'], 2) }}</td><td colspan="3"></td></tr>
+        <tr><td colspan="5" style="text-align:right">Recorded historical sales only</td><td class="num">{{ number_format($report['total_sales'], 2) }}</td><td colspan="3"></td></tr>
     </tfoot>
 </table>
 <div class="sign"><div>Inventoried by:</div><div>Verified by:</div></div>

@@ -112,7 +112,7 @@ class StockController extends Controller
     public function history($id)
     {
         $product = Product::withTrashed()->findOrFail($id);
-        $movements = StockMovement::with('user')
+        $movements = StockMovement::with('user', 'supplier')
             ->where('product_id', $product->id)
             ->orderByDesc('movement_date')
             ->orderByDesc('id')

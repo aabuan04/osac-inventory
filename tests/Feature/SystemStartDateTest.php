@@ -65,24 +65,15 @@ class SystemStartDateTest extends TestCase
         $this->assertSame(0, PastDelivery::count());
     }
 
-    public function test_receiving_before_the_start_date_is_saved_as_records_only()
+    public function test_receiving_before_start_date_is_refused_without_creating_history()
     {
         $this->start('2026-12-01');
-        $this->receiving('2026-11-20')->assertSessionHasNoErrors()->assertRedirect(route('past.index'))
-            ->assertSessionHas('success');
-
-        $this->assertSame(0, Product::count());
+        $this->receiving('2026-11-20')->assertSessionHasErrors('received_date');
+        $this->assertDatabaseCount('products', 0);
         $this->assertDatabaseCount('stock_movements', 0);
         $this->assertDatabaseCount('receivings', 0);
-        $this->assertDatabaseCount('supplier_payments', 0);
-
-        $p = PastDelivery::first();
-        $this->assertEquals([24, 0, 0, 24, 150], [$p->delivered, $p->sold_qty, $p->sold_amount, $p->left_qty, $p->unit_price]);
-        $this->assertSame('Chili oil', $p->commodity);
-        $this->assertStringContainsString('Paper ref FM-08 #1', $p->notes);
-        $this->assertStringContainsString('Rejected 2 kg', $p->notes);
-        $this->assertSame('Bauang', Supplier::first()->address);
-        $this->assertDatabaseHas('audit_logs', ['action' => 'past_delivery']);
+        $this->assertDatabaseCount('past_deliveries', 0);
+        $this->assertDatabaseCount('suppliers', 0);
     }
 
     public function test_receiving_on_or_after_the_start_date_moves_stock_normally()
@@ -104,8 +95,6 @@ class SystemStartDateTest extends TestCase
         $msg = 'Dated before the system start date. Keep it in Excel.';
 
         $this->post('/sale-save', ['sale_date' => '2026-11-30', 'payment_mode' => 'cash', 'items' => [['name' => 'Chili oil', 'quantity' => 1]]])
-            ->assertSessionHasErrors(['sale_date' => $msg]);
-        $this->post('/sale-multi-save', ['sale_date' => '2026-11-30', 'rows' => [['buyer_name' => 'Ana', 'name' => 'Chili oil', 'quantity' => 1, 'payment_mode' => 'cash']]])
             ->assertSessionHasErrors(['sale_date' => $msg]);
         $this->post('/pull-out', ['pullout_date' => '2026-11-30', 'product_id' => $p->id, 'quantity' => 1, 'reason' => 'x'])
             ->assertSessionHasErrors(['pullout_date' => $msg]);

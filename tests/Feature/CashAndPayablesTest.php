@@ -48,43 +48,18 @@ class CashAndPayablesTest extends TestCase
         return Sale::latest('id')->first();
     }
 
-    private function balances()
-    {
-        return $this->get('/suppliers')->viewData('rows')->mapWithKeys(function ($r) {
-            return [$r['supplier']->name => $r['balance']];
-        })->all();
-    }
-
-    public function test_cod_is_owed_at_once_and_consignment_only_when_sold()
-    {
-        $this->receive('First', '2026-12-01', 10, 50);
-        $this->receive('Second', '2026-12-02', 10, 60);
-        $this->receive('Cod', '2026-12-03', 2, 40, 'cod');
-        $this->assertEquals(['Cod' => 80, 'First' => 0, 'Second' => 0], $this->balances());
-
-        // Oldest stock is sold first
-        $sale = $this->sell('2026-12-04', 13);
-        $this->assertEquals(['First' => 500, 'Second' => 180, 'Cod' => 80], $this->balances());
-
-        $this->post('/sale-void/' . $sale->id, ['void_reason' => 'x']);
-        $this->assertEquals(['Cod' => 80, 'First' => 0, 'Second' => 0], $this->balances());
-    }
-
-    public function test_supplier_payments()
+    public function test_supplier_payable_and_payment_routes_are_retired_but_old_records_are_readable()
     {
         $this->receive('First', '2026-12-01', 10, 50, 'cod');
         $id = Supplier::first()->id;
-        $data = ['date' => '2026-12-02', 'method' => 'cash'];
-
-        $this->post('/supplier-pay/' . $id, $data + ['amount' => 501])->assertSessionHasErrors('amount');
-        $this->post('/supplier-pay/' . $id, $data + ['amount' => 200])->assertSessionHasNoErrors();
-        $this->assertEquals(['First' => 300], $this->balances());
-
-        $payment = SupplierPayment::first();
-        $this->post('/supplier-payment-void/' . $payment->id)->assertSessionHasErrors('void_reason');
-        $this->post('/supplier-payment-void/' . $payment->id, ['void_reason' => 'Wrong']);
-        $this->assertEquals(['First' => 500], $this->balances());
-        $this->get('/supplier-view/' . $id)->assertOk()->assertSee('Wrong');
+        $payment = SupplierPayment::create(['supplier_id' => $id, 'date' => '2026-12-02', 'amount' => 200, 'method' => 'cash', 'user_id' => auth()->id()]);
+        $this->get('/suppliers')->assertNotFound();
+        $this->post('/supplier-pay/' . $id, ['date' => '2026-12-02', 'amount' => 100, 'method' => 'cash'])->assertNotFound();
+        $this->post('/supplier-payment-void/' . $payment->id, ['void_reason' => 'x'])->assertNotFound();
+        $this->assertDatabaseCount('supplier_payments', 1);
+        $this->assertNull($payment->fresh()->voided_at);
+        $this->get('/supplier-view/' . $id)->assertOk()->assertSee('Historical payments')->assertSee('200.00');
+        $this->get('/supplier-directory')->assertOk()->assertDontSee('Supplier Payables');
     }
 
     public function test_cash_advances_and_repayments()
@@ -117,7 +92,7 @@ class CashAndPayablesTest extends TestCase
         $this->post('/cash-advance-save', ['date' => '2026-12-01', 'name' => 'Ben', 'amount' => 100]);
         $this->post('/expense-save', ['date' => '2026-12-01', 'category' => 'Supplies', 'description' => 'Tape', 'amount' => 50, 'method' => 'cash']);
         $this->post('/expense-save', ['date' => '2026-12-01', 'category' => 'Supplies', 'description' => 'Online', 'amount' => 70, 'method' => 'gcash']);
-        $this->post('/supplier-pay/' . Supplier::first()->id, ['date' => '2026-12-01', 'amount' => 400, 'method' => 'cash']);
+        SupplierPayment::create(['supplier_id' => Supplier::first()->id, 'date' => '2026-12-01', 'amount' => 400, 'method' => 'cash', 'user_id' => auth()->id()]);
 
         $first = $this->get('/report-daily?date=2026-12-01')->assertOk();
         $this->assertEquals([1000, 950], [$first->viewData('beginning'), $first->viewData('ending')]);

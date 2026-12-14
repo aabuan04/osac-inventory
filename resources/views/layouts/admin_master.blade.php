@@ -1,47 +1,52 @@
 @php
     $logo = file_exists(public_path('images/da-logo.png'));
+
     $menu = [
-        'Main' => [['dashboard', 'Dashboard', 'fa-th-large']],
+        'Main' => [
+            ['dashboard', 'Dashboard', 'fa-th-large'],
+        ],
         'Products' => [
-            ['all.product', 'Stock Report', 'fa-boxes'],
+            ['all.product', 'Product List', 'fa-boxes'],
             ['stock.adjust', 'Adjust Stock', 'fa-sliders-h'],
             ['pullout.create', 'Pull Out', 'fa-dolly'],
             ['opening.create', 'Opening Stock', 'fa-box-open'],
         ],
         'Receiving' => [
             ['receiving.create', 'New Receiving', 'fa-truck-loading'],
-            ['receiving.index', 'Receiving List', 'fa-clipboard-list'],
-            ['supplier.directory', 'Supplier Directory', 'fa-address-card'],
-            ['past.index', 'Supplier Records', 'fa-history'],
+            ['receiving.index', 'Receiving Records', 'fa-clipboard-list'],
+        ],
+        'Suppliers' => [
+            ['supplier.directory', 'Suppliers', 'fa-address-card'],
         ],
         'Sales' => [
             ['sale.create', 'New Sale', 'fa-cash-register'],
-            ['sale.multi.create', 'Multi-Buyer Entry', 'fa-users'],
-            ['sale.index', 'Sales List', 'fa-receipt'],
+            ['sale.index', 'Sales Records', 'fa-receipt'],
             ['credit.unpaid', 'Unpaid Credit', 'fa-file-invoice-dollar'],
             ['ledger.index', 'Customer Ledger', 'fa-address-book'],
         ],
         'Cash' => [
-            ['supplier.index', 'Supplier Payables', 'fa-truck'],
             ['expense.index', 'Expenses', 'fa-receipt'],
             ['advance.index', 'Cash Advances', 'fa-hand-holding-usd'],
         ],
         'Reports' => [
-            ['report.daily', 'Daily Cash Report', 'fa-calculator'],
-            ['report.monthly', 'Monthly Report', 'fa-file-alt'],
-            ['report.osac', 'Monthly Sales Report', 'fa-clipboard-list'],
-            ['report.control', 'Inventory Control Sheet', 'fa-file-signature'],
-            ['report.statement', 'Supplier Statement', 'fa-file-invoice'],
+            ['report.daily', 'Daily Cash Report', 'fa-money-bill-wave'],
+            ['report.sales', 'Sales & Cash Report', 'fa-chart-line'],
+            ['report.osac', 'Monthly Sales Report', 'fa-file-alt'],
+            ['report.inventory', 'Inventory Report', 'fa-boxes'],
             ['report.weekly', 'Weekly Inventory', 'fa-calendar-week'],
-            ['report.sales', 'Sales Analysis', 'fa-chart-pie'],
-            ['report.inventory', 'Inventory Report', 'fa-chart-line'],
-            ['audit.index', 'Activity Log', 'fa-history'],
-            ['csm.index', 'Client Feedback', 'fa-comment-alt'],
+            ['report.control', 'Inventory Control Sheet', 'fa-clipboard-list'],
         ],
     ];
+
     if (auth()->user()->is_admin) {
-        $menu['Admin'] = [['staff.index', 'Staff Accounts', 'fa-users-cog'], ['settings.index', 'System Settings', 'fa-cog'], ['backup.index', 'Backup', 'fa-database']];
+        $menu['Admin'] = [
+            ['staff.index', 'Staff Accounts', 'fa-users-cog'],
+            ['settings.index', 'System Settings', 'fa-cog'],
+            ['audit.index', 'Activity Log', 'fa-history'],
+            ['backup.index', 'Backup', 'fa-database'],
+        ];
     }
+
     $icons = [
         'Products' => 'fa-boxes',
         'Receiving' => 'fa-truck-loading',
@@ -49,6 +54,67 @@
         'Cash' => 'fa-wallet',
         'Reports' => 'fa-chart-line',
         'Admin' => 'fa-user-shield',
+    ];
+
+    $reportGroups = [
+        'report.daily' => ['report.daily'],
+        'report.sales' => [
+            'report.sales',
+            'report.monthly',
+            'report.monthly.print',
+            'report.monthly.excel',
+            'report.overview.excel',
+            'report.sales.print',
+            'report.sales.excel',
+        ],
+        'report.osac' => [
+            'report.osac',
+            'report.osac.print',
+            'report.osac.excel',
+        ],
+        'report.inventory' => ['report.inventory'],
+        'report.weekly' => [
+            'report.weekly',
+            'report.weekly.print',
+            'report.weekly.excel',
+        ],
+        'report.control' => [
+            'report.control',
+            'report.control.print',
+            'report.control.excel',
+        ],
+    ];
+
+    $moduleGroups = [
+        'all.product' => [
+            'all.product',
+            'product.edit',
+            'product.update',
+            'product.opening-supplier',
+            'stock.history',
+        ],
+        'receiving.index' => [
+            'receiving.index',
+            'receiving.show',
+            'receiving.edit',
+        ],
+        'sale.index' => [
+            'sale.index',
+            'sale.show',
+            'sale.edit',
+        ],
+        'ledger.index' => [
+            'ledger.index',
+            'ledger.show',
+        ],
+        'supplier.directory' => [
+            'supplier.*',
+            'past.*',
+        ],
+        'advance.index' => [
+            'advance.index',
+            'advance.show',
+        ],
     ];
 @endphp
 <!DOCTYPE html>
@@ -93,24 +159,61 @@
                 </div>
             </div>
             <nav class="amad-menu" aria-label="Main navigation">
-                @foreach ($menu as $heading => $links)
-                    @if (count($links) == 1)
-                        <a href="{{ route($links[0][0]) }}" class="amad-link {{ request()->routeIs($links[0][0]) ? 'active' : '' }}">
-                            <span class="ic"><i class="fas {{ $links[0][2] }}"></i></span>{{ $links[0][1] }}
-                        </a>
-                    @else
-                        <details {{ request()->routeIs(...array_column($links, 0)) ? 'open' : '' }}>
-                            <summary class="amad-link">
-                                <span class="ic"><i class="fas {{ $icons[$heading] }}"></i></span>{{ $heading }}
-                                <span class="arrow">&#9662;</span>
-                            </summary>
-                            @foreach ($links as $link)
-                                <a href="{{ route($link[0]) }}" class="amad-link amad-sublink {{ request()->routeIs($link[0]) ? 'active' : '' }}">{{ $link[1] }}</a>
-                            @endforeach
-                        </details>
-                    @endif
+    @foreach ($menu as $heading => $links)
+        @if (count($links) === 1)
+            @php
+                $link = $links[0];
+                $activeRoutes = $moduleGroups[$link[0]] ?? [$link[0]];
+                $active = request()->routeIs(...$activeRoutes);
+            @endphp
+
+            <a href="{{ route($link[0]) }}" class="amad-link {{ $active ? 'active' : '' }}">
+                <span class="ic"><i class="fas {{ $link[2] }}"></i></span>
+                {{ $link[1] }}
+            </a>
+        @else
+            @php
+                $expanded = false;
+
+                foreach ($links as $link) {
+                    $activeRoutes = $reportGroups[$link[0]]
+                        ?? $moduleGroups[$link[0]]
+                        ?? [$link[0]];
+
+                    if (request()->routeIs(...$activeRoutes)) {
+                        $expanded = true;
+                        break;
+                    }
+                }
+            @endphp
+
+            <details {{ $expanded ? 'open' : '' }}>
+                <summary class="amad-link">
+                    <span class="ic">
+                        <i class="fas {{ $icons[$heading] ?? 'fa-folder' }}"></i>
+                    </span>
+                    {{ $heading }}
+                    <span class="arrow">&#9662;</span>
+                </summary>
+
+                @foreach ($links as $link)
+                    @php
+                        $activeRoutes = $reportGroups[$link[0]]
+                            ?? $moduleGroups[$link[0]]
+                            ?? [$link[0]];
+
+                        $active = request()->routeIs(...$activeRoutes);
+                    @endphp
+
+                    <a href="{{ route($link[0]) }}"
+                       class="amad-link amad-sublink {{ $active ? 'active' : '' }}">
+                        {{ $link[1] }}
+                    </a>
                 @endforeach
-            </nav>
+            </details>
+        @endif
+    @endforeach
+</nav>
         </aside>
 
         <div id="layoutSidenav_content">

@@ -36,7 +36,7 @@ class SalesAnalysisTest extends TestCase
 
     public function test_by_product_has_margin_and_movement()
     {
-        $v = $this->get('/report-sales?from=2026-12-01&to=2026-12-31&group=product')->assertOk()->viewData('rows');
+        $v = $this->get('/report-sales-analysis?from=2026-12-01&to=2026-12-31&group=product')->assertOk()->viewData('rows');
         $by = collect($v)->keyBy('name');
 
         $this->assertEquals(1000, $by['Rice']['amount']);
@@ -46,31 +46,31 @@ class SalesAnalysisTest extends TestCase
         $this->assertEquals('Fast', $by['Rice']['movement']);
         $this->assertEquals('Slow', $by['Corn']['movement']);
         $this->assertEquals('Dead', $by['Soy']['movement']);
-        $this->assertEquals('Sup A', $by['Rice']['supplier']);
+        $this->assertArrayNotHasKey('supplier', $by['Rice']);
         $this->assertEquals(5, $by['Corn']['qty']);   // the November sale is not counted
     }
 
-    public function test_by_category_and_supplier_and_total()
+    public function test_by_category_and_total_and_legacy_supplier_filter_falls_back()
     {
-        $r = $this->get('/report-sales?from=2026-12-01&to=2026-12-31&group=category')->assertOk();
+        $r = $this->get('/report-sales-analysis?from=2026-12-01&to=2026-12-31&group=category')->assertOk();
         $rows = collect($r->viewData('rows'))->keyBy('name');
         $this->assertEquals(1150, $rows['Grains']['amount']);
         $this->assertEquals(450, $rows['Grains']['margin']);
         $this->assertEquals(0, $rows['Beans']['amount']);
         $this->assertEquals(1150, $r->viewData('total')['amount']);
 
-        $s = collect($this->get('/report-sales?from=2026-12-01&to=2026-12-31&group=supplier')->viewData('rows'))->keyBy('name');
-        $this->assertEquals(1150, $s['Sup A']['amount']);
-        $this->assertEquals(2, $s['Sup A']['products']);
+        $legacy = $this->get('/report-sales-analysis?from=2026-12-01&to=2026-12-31&group=supplier')->assertOk();
+        $this->assertSame('product', $legacy->viewData('group'));
+        $this->assertEquals(1150, $legacy->viewData('total')['amount']);
     }
 
     public function test_void_sale_is_left_out_and_bad_input_is_safe()
     {
         $sale = \App\Models\Sale::where('sale_date', 'like', '2026-12-02%')->first();
         $this->post('/sale-void/' . $sale->id, ['void_reason' => 'x'])->assertSessionHasNoErrors();
-        $this->assertEquals(150, $this->get('/report-sales?from=2026-12-01&to=2026-12-31')->viewData('total')['amount']);
-        $this->get('/report-sales?from=zzz&to=&group=hack')->assertOk();
-        $this->get('/report-sales?from=2026-12-31&to=2026-12-01')->assertOk();   // swapped dates
+        $this->assertEquals(150, $this->get('/report-sales-analysis?from=2026-12-01&to=2026-12-31')->viewData('total')['amount']);
+        $this->get('/report-sales-analysis?from=zzz&to=&group=hack')->assertOk();
+        $this->get('/report-sales-analysis?from=2026-12-31&to=2026-12-01')->assertOk();   // swapped dates
     }
 
     public function test_excel_export()

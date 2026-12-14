@@ -3,10 +3,10 @@
 @php $q2 = function ($v) { return rtrim(rtrim(number_format((float) $v, 2), '0'), '.') ?: '0'; }; @endphp
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
-        <h4 class="mb-0">Supplier Records</h4>
+        <h4 class="mb-0">Historical Deliveries</h4><a href="{{ route('supplier.directory') }}" class="small">Back to Suppliers</a>
         <small class="text-muted">Deliveries typed straight from the paper. History only: stock and money are not changed.</small>
     </div>
-    <a href="{{ route('past.create') }}" class="btn btn-success">+ Add record</a>
+    <a href="{{ route('past.create', ['supplier_id' => $supplierId ?: null]) }}" class="btn btn-success">+ Add record</a>
 </div>
 
 @include('Admin.partials.messages')
@@ -18,6 +18,7 @@
 </div>
 
 <form method="GET" action="{{ route('past.index') }}" class="form-row mb-3">
+    <input type="hidden" name="supplier_id" value="{{ $supplierId ?: '' }}">
     <div class="col-12 col-md-6 mb-2"><input type="text" name="q" class="form-control" placeholder="Search supplier or commodity, then press Enter" value="{{ $q }}"></div>
     <div class="col-6 col-md-2 mb-2">
         <select name="month" class="form-control" onchange="this.form.submit()">
