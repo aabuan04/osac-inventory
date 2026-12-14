@@ -22,19 +22,26 @@
                     <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>{{ $y }}</option>
                 @endforeach
             </select>
+            <select name="type" class="form-control mr-2 mb-2">
+                <option value="">All types</option>
+                @foreach (\App\Models\Supplier::TYPES as $t)
+                    <option value="{{ $t }}" {{ $type === $t ? 'selected' : '' }}>{{ $t }}</option>
+                @endforeach
+            </select>
             <button class="btn btn-primary mb-2">Search</button>
         </form>
 
         <div class="table-responsive">
             <table class="table table-bordered table-sm">
                 <thead class="thead-light">
-                    <tr><th>Supplier</th><th>Association / Cooperative</th><th>Address</th><th>Contact</th><th class="text-right">Deliveries</th><th>Last delivery</th><th></th></tr>
+                    <tr><th>Supplier</th><th>Type</th><th>Association / Cooperative</th><th>Address</th><th>Contact</th><th class="text-right">Deliveries</th><th>Last delivery</th><th></th></tr>
                 </thead>
                 <tbody>
                     @forelse ($suppliers as $s)
                         @php $st = $stats[$s->id] ?? null; @endphp
                         <tr>
                             <td>{{ $s->name }}</td>
+                            <td>{{ $s->type }}</td>
                             <td>{{ $s->association }}</td>
                             <td>{{ $s->address }}</td>
                             <td>{{ $s->contact_no }}</td>
@@ -46,7 +53,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="text-center text-muted">No suppliers found.</td></tr>
+                        <tr><td colspan="8" class="text-center text-muted">No suppliers found.</td></tr>
                     @endforelse
                 </tbody>
             </table>

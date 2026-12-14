@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\PastDelivery;
 use App\Models\SaleItem;
 use App\Models\StockMovement;
 use App\Models\Supplier;
@@ -54,8 +55,23 @@ class ControlSheetService
                 'sales' => round((float) $l['sold'] * $price, 2),
                 'pulled' => $take,
                 'left' => round($capacity - $take, 2),
+                'history' => false,
             ];
         }
+
+        // Old finished deliveries typed as history (they do not touch stock or money)
+        foreach (PastDelivery::active()->where('supplier_id', $supplier->id)->get() as $p) {
+            $rows[] = [
+                'date' => substr($p->delivery_date, 0, 10), 'commodity' => $p->commodity, 'unit' => $p->unit,
+                'delivered' => round((float) $p->delivered, 2), 'price' => round((float) $p->unit_price, 2),
+                'sold' => round((float) $p->sold_qty, 2), 'sales' => round((float) $p->sold_amount, 2),
+                'pulled' => 0, 'left' => round((float) $p->left_qty, 2), 'history' => true,
+            ];
+        }
+
+        usort($rows, function ($a, $b) {
+            return [$a['date'], strtolower($a['commodity'])] <=> [$b['date'], strtolower($b['commodity'])];
+        });
 
         return [
             'supplier' => $supplier, 'rows' => $rows, 'processed' => date('Y-m-d'),

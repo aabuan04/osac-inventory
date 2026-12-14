@@ -10,6 +10,10 @@ class CreatePastDeliveries extends Migration
     {
         // History only: old, finished deliveries typed as written on the Inventory Control Sheet.
         // They never change stock, cash or supplier payables.
+        if (Schema::hasTable('past_deliveries')) {
+            return;
+        }
+
         Schema::create('past_deliveries', function (Blueprint $table) {
             $table->id();
             $table->foreignId('supplier_id')->constrained('suppliers');

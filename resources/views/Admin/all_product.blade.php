@@ -50,7 +50,7 @@
                         <th>Stock</th>
                         <th>Unit Price</th>
                         <th>Sale Price</th>
-                        <th>Action</th>
+                        <th class="text-nowrap">Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -71,7 +71,7 @@
 
                         <td>{{ $row->unit_price }}</td>
                         <td>{{ $row->sales_unit_price }}</td>
-                        <td>
+                        <td class="text-nowrap actions-cell">
                             <a href="{{ route('product.edit', $row->id) }}" class="btn btn-sm btn-info">Edit</a>
                             <a href="{{ route('receiving.create') }}" class="btn btn-sm btn-success">Receive</a>
                             <a href="{{ route('stock.adjust', ['product' => $row->id]) }}" class="btn btn-sm btn-warning">Adjust</a>

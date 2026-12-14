@@ -10,6 +10,7 @@ use App\Services\MonthlyReportService;
 use App\Services\OsacSalesReportService;
 use App\Services\WeeklyInventoryService;
 use App\Services\ControlSheetService;
+use App\Services\SupplierStatementService;
 use App\Services\PayableService;
 use App\Models\Supplier;
 use App\Services\XlsxWriter;
@@ -334,6 +335,54 @@ class ReportController extends Controller
     }
 
     // Inventory Control Sheet of one supplier (FM-AMD-015)
+    // Supplier Statement: one row per product of a supplier (like the head's sketch)
+    public function statement(Request $request, SupplierStatementService $service, ControlSheetService $sheet, PayableService $payables)
+    {
+        $suppliers = Supplier::orderBy('name')->get();
+        $supplierId = (int) $request->input('supplier_id');
+        $report = $supplierId ? $service->build($supplierId, $sheet, $payables) : null;
+
+        return view('Admin.report_supplier_statement', compact('suppliers', 'supplierId', 'report'));
+    }
+
+    public function statementPrint(Request $request, SupplierStatementService $service, ControlSheetService $sheet, PayableService $payables)
+    {
+        $report = $service->build((int) $request->input('supplier_id'), $sheet, $payables);
+
+        return view('Admin.report_supplier_statement_print', compact('report'));
+    }
+
+    public function statementExcel(Request $request, SupplierStatementService $service, ControlSheetService $sheet, PayableService $payables)
+    {
+        $r = $service->build((int) $request->input('supplier_id'), $sheet, $payables);
+        $sup = $r['supplier'];
+        $bold = function ($row) { return array_map(function ($h) { return ['v' => $h, 'style' => 'bold']; }, $row); };
+
+        $rows = [
+            [['v' => 'ONE STOP AGRIBUSINESS CENTER (OSAC)', 'style' => 'title']],
+            [['v' => 'SUPPLIER STATEMENT', 'style' => 'bold']],
+            ['Supplier name: ' . $sup->name],
+            ['Address: ' . $sup->address],
+            ['Date: ' . date('m/d/Y', strtotime($r['date']))],
+            [],
+            $bold(['Products / Description', 'Unit of measurement', 'Quantity (beginning inventory)', 'Unit price', 'Sales (PHP)', 'Sales (unit)', 'Ending quantity']),
+        ];
+
+        foreach ($r['rows'] as $x) {
+            $rows[] = [$x['product'], $x['unit'], (float) $x['quantity'], ['v' => (float) $x['price'], 'style' => 'money'],
+                ['v' => (float) $x['sales'], 'style' => 'money'], (float) $x['sold'], (float) $x['ending']];
+        }
+
+        $rows[] = [null, null, null, ['v' => 'TOTAL', 'style' => 'bold'], ['v' => (float) $r['total_sales'], 'style' => 'moneybold']];
+
+        $path = tempnam(sys_get_temp_dir(), 'osac');
+        XlsxWriter::make('Supplier Statement', $rows, [30, 18, 26, 12, 14, 14, 16], $path);
+
+        return response()->download($path, 'OSAC_Supplier_Statement_' . preg_replace('/[^A-Za-z0-9]+/', '_', $sup->name) . '.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
     public function controlSheet(Request $request, ControlSheetService $service, PayableService $payables)
     {
         $suppliers = Supplier::orderBy('name')->get();
@@ -367,7 +416,7 @@ class ReportController extends Controller
         ];
 
         foreach ($r['rows'] as $x) {
-            $rows[] = [date('m/d/Y', strtotime($x['date'])), $x['commodity'], $x['unit'], (float) $x['delivered'],
+            $rows[] = [date('m/d/Y', strtotime($x['date'])), $x['commodity'] . ($x['history'] ? ' (history)' : ''), $x['unit'], (float) $x['delivered'],
                 ['v' => (float) $x['price'], 'style' => 'money'], (float) $x['sold'], ['v' => (float) $x['sales'], 'style' => 'money'],
                 (float) $x['left'], date('m/d/Y', strtotime($r['processed'])), ''];
         }

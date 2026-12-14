@@ -15,6 +15,7 @@ class SupplierDirectoryController extends Controller
     {
         $q = trim((string) $request->q);
         $year = preg_match('/^\d{4}$/', (string) $request->year) ? $request->year : '';
+        $type = in_array($request->type, Supplier::TYPES) ? $request->type : '';
 
         // Deliveries per supplier: normal receivings plus past deliveries kept as history
         $deliveries = [];
@@ -43,14 +44,15 @@ class SupplierDirectoryController extends Controller
 
         $all = Supplier::orderBy('name')->get();
 
-        $suppliers = $all->filter(function ($s) use ($q) {
-            return $q === '' || stripos($s->name . ' ' . $s->association . ' ' . $s->address, $q) !== false;
+        $suppliers = $all->filter(function ($s) use ($q, $type) {
+            return ($q === '' || stripos($s->name . ' ' . $s->association . ' ' . $s->address, $q) !== false)
+                && ($type === '' || $s->type === $type);
         })->values();
 
         krsort($years);
 
         return view('Admin.supplier_directory', [
-            'suppliers' => $suppliers, 'stats' => $stats, 'q' => $q, 'year' => $year, 'years' => array_keys($years),
+            'suppliers' => $suppliers, 'stats' => $stats, 'q' => $q, 'year' => $year, 'type' => $type, 'years' => array_keys($years),
             'total' => $all->count(), 'unique' => count($uniqueInYear),
         ]);
     }
@@ -102,11 +104,13 @@ class SupplierDirectoryController extends Controller
             'association' => 'nullable|string|max:150',
             'address'     => 'nullable|string|max:200',
             'contact_no'  => 'nullable|string|max:50',
+            'type'        => ['nullable', \Illuminate\Validation\Rule::in(Supplier::TYPES)],
         ]);
 
         return [
             'name' => $request->name, 'association' => $request->association ?: null,
             'address' => $request->address ?: null, 'contact_no' => $request->contact_no ?: null,
+            'type' => $request->type ?: null,
         ];
     }
 }
