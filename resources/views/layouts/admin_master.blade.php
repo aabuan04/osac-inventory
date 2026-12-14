@@ -28,6 +28,9 @@
             ['expense.index', 'Expenses', 'fa-receipt'],
             ['advance.index', 'Cash Advances', 'fa-hand-holding-usd'],
         ],
+        'CSM' => [
+            ['csm.index', 'Client Satisfaction Measurement (CSM)', 'fa-clipboard-list'],
+        ],
         'Reports' => [
             ['report.daily', 'Daily Cash Report', 'fa-money-bill-wave'],
             ['report.sales', 'Sales & Cash Report', 'fa-chart-line'],
@@ -52,6 +55,7 @@
         'Receiving' => 'fa-truck-loading',
         'Sales' => 'fa-cash-register',
         'Cash' => 'fa-wallet',
+        'CSM' => 'fa-clipboard-list',
         'Reports' => 'fa-chart-line',
         'Admin' => 'fa-user-shield',
     ];
