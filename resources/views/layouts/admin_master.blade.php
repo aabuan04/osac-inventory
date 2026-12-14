@@ -35,31 +35,13 @@
         ],
 
         'Reports' => [
-            [
-                'report.sales',
-                'Sales & Cash Report',
-                'fa-chart-line'
-            ],
-            [
-                'report.osac',
-                'Monthly Sales Report',
-                'fa-file-alt'
-            ],
-            [
-                'report.inventory',
-                'Inventory Report',
-                'fa-boxes'
-            ],
-            [
-                'report.control',
-                'Inventory Control Sheet',
-                'fa-clipboard-list'
-            ],
-            [
-                'report.supplier.statement',
-                'Supplier Statement',
-                'fa-address-card'
-            ],
+            ['report.daily', 'Daily Cash Report', 'fa-money-bill-wave'],
+            ['report.sales', 'Sales & Cash Report', 'fa-chart-line'],
+            ['report.osac', 'Monthly Sales Report', 'fa-file-alt'],
+            ['report.inventory', 'Inventory Report', 'fa-boxes'],
+            ['report.weekly', 'Weekly Inventory', 'fa-calendar-week'],
+            ['report.control', 'Inventory Control Sheet', 'fa-clipboard-list'],
+            ['report.supplier.statement', 'Supplier Statement', 'fa-address-card'],
         ],
     ];
 
@@ -82,10 +64,15 @@
     ];
 
     $reportGroups = [
+        'report.daily' => [
+            'report.daily',
+        ],
+
         'report.sales' => [
             'report.sales',
-            'report.daily',
             'report.monthly',
+            'report.monthly.print',
+            'report.monthly.excel',
             'report.overview.excel',
             'report.sales.print',
             'report.sales.excel',
@@ -99,6 +86,9 @@
 
         'report.inventory' => [
             'report.inventory',
+        ],
+
+        'report.weekly' => [
             'report.weekly',
             'report.weekly.print',
             'report.weekly.excel',
@@ -112,8 +102,43 @@
 
         'report.supplier.statement' => [
             'report.supplier.statement',
-            'report.supplier.statement.print',
-            'report.supplier.statement.excel',
+        ],
+    ];
+
+    $moduleGroups = [
+        'all.product' => [
+            'all.product',
+            'product.edit',
+            'product.update',
+            'product.opening-supplier',
+            'stock.history',
+        ],
+
+        'receiving.index' => [
+            'receiving.index',
+            'receiving.show',
+            'receiving.edit',
+        ],
+
+        'sale.index' => [
+            'sale.index',
+            'sale.show',
+            'sale.edit',
+        ],
+
+        'ledger.index' => [
+            'ledger.index',
+            'ledger.show',
+        ],
+
+        'supplier.directory' => [
+            'supplier.*',
+            'past.*',
+        ],
+
+        'advance.index' => [
+            'advance.index',
+            'advance.show',
         ],
     ];
 @endphp
@@ -131,8 +156,10 @@
     <title>AMAD | OSAC Inventory System</title>
 
     @if ($logo)
+
         <link rel="icon"
               href="{{ asset('images/da-logo.png') }}">
+
     @endif
 
     <link href="{{ asset('backend/css/styles.css') }}"
@@ -153,7 +180,9 @@
     @include('Admin.partials.print_css')
 
     <style>
+
         @media print {
+
             .sb-topnav,
             #layoutSidenav_nav,
             footer,
@@ -176,7 +205,9 @@
                 border: none !important;
                 box-shadow: none !important;
             }
+
         }
+
     </style>
 
 </head>
@@ -185,7 +216,11 @@
 
 <div class="amad-wrap">
 
+    {{-- Sidebar --}}
+
     <aside id="layoutSidenav_nav">
+
+        {{-- AMAD branding --}}
 
         <div class="amad-brand">
 
@@ -198,7 +233,9 @@
             @else
 
                 <div class="amad-logo amad-logo-text mr-3">
+
                     AMAD
+
                 </div>
 
             @endif
@@ -213,29 +250,61 @@
 
         </div>
 
+        {{-- Navigation --}}
+
         <nav class="amad-menu">
 
             @foreach ($menu as $heading => $links)
 
-                @if (count($links) == 1)
+                @if (count($links) === 1)
 
-                    <a href="{{ route($links[0][0]) }}"
-                       class="amad-link {{ (request()->routeIs($links[0][0]) || ($heading === 'Suppliers' && request()->routeIs('supplier.*', 'past.*'))) ? 'active' : '' }}">
+                    @php
+                        $link = $links[0];
+
+                        $activeRoutes =
+                            $moduleGroups[$link[0]]
+                            ?? [$link[0]];
+
+                        $active = request()->routeIs(
+                            ...$activeRoutes
+                        );
+                    @endphp
+
+                    <a href="{{ route($link[0]) }}"
+                       class="amad-link {{ $active ? 'active' : '' }}">
 
                         <span class="ic">
-                            <i class="fas {{ $links[0][2] }}"></i>
+
+                            <i class="fas {{ $link[2] }}"></i>
+
                         </span>
 
-                        {{ $links[0][1] }}
+                        {{ $link[1] }}
 
                     </a>
 
                 @else
 
                     @php
-                        $expanded = $heading === 'Reports'
-                            ? request()->routeIs('report.*')
-                            : request()->routeIs(...array_column($links, 0));
+
+                        $expanded = false;
+
+                        foreach ($links as $link) {
+
+                            $activeRoutes =
+                                $reportGroups[$link[0]]
+                                ?? $moduleGroups[$link[0]]
+                                ?? [$link[0]];
+
+                            if (request()->routeIs(...$activeRoutes)) {
+
+                                $expanded = true;
+
+                                break;
+
+                            }
+                        }
+
                     @endphp
 
                     <details {{ $expanded ? 'open' : '' }}>
@@ -243,21 +312,34 @@
                         <summary class="amad-link">
 
                             <span class="ic">
-                                <i class="fas {{ $icons[$heading] }}"></i>
+
+                                <i class="fas {{ $icons[$heading] ?? 'fa-folder' }}"></i>
+
                             </span>
 
                             {{ $heading }}
 
-                            <span class="arrow">&#9662;</span>
+                            <span class="arrow">
+
+                                &#9662;
+
+                            </span>
 
                         </summary>
 
                         @foreach ($links as $link)
 
                             @php
+
+                                $activeRoutes =
+                                    $reportGroups[$link[0]]
+                                    ?? $moduleGroups[$link[0]]
+                                    ?? [$link[0]];
+
                                 $active = request()->routeIs(
-                                    ...($reportGroups[$link[0]] ?? [$link[0]])
+                                    ...$activeRoutes
                                 );
+
                             @endphp
 
                             <a href="{{ route($link[0]) }}"
@@ -279,17 +361,24 @@
 
     </aside>
 
+    {{-- Main content --}}
+
     <div id="layoutSidenav_content">
+
+        {{-- Top navigation --}}
 
         <header class="sb-topnav">
 
             <button type="button"
                     class="amad-toggle"
+                    aria-label="Toggle sidebar"
                     onclick="document.body.classList.toggle('amad-toggled')">
 
                 <i class="fas fa-bars"></i>
 
             </button>
+
+            {{-- User dropdown --}}
 
             <div class="dropdown">
 
@@ -328,6 +417,8 @@
                         <button type="submit"
                                 class="dropdown-item">
 
+                            <i class="fas fa-sign-out-alt mr-2"></i>
+
                             Logout
 
                         </button>
@@ -340,16 +431,24 @@
 
         </header>
 
+        {{-- Page content --}}
+
         <main class="amad-main">
 
             <table class="pgt">
 
                 <thead class="pgh">
+
                     <tr class="pgr">
+
                         <td class="pgc">
+
                             <div class="sp"></div>
+
                         </td>
+
                     </tr>
+
                 </thead>
 
                 <tbody class="pgb">
@@ -359,8 +458,11 @@
                         <td class="pgc">
 
                             @hasSection('own_letterhead')
+
                             @else
+
                                 @include('Admin.partials.letterhead')
+
                             @endif
 
                             @yield('content')
@@ -372,21 +474,31 @@
                 </tbody>
 
                 <tfoot class="pgf">
+
                     <tr class="pgr">
+
                         <td class="pgc">
+
                             <div class="sp"></div>
+
                         </td>
+
                     </tr>
+
                 </tfoot>
 
             </table>
 
         </main>
 
+        {{-- Footer --}}
+
         <footer class="amad-foot">
 
             Department of Agriculture Regional Field Office I
+
             &middot;
+
             Agribusiness and Marketing Assistance Division
 
         </footer>
@@ -394,6 +506,8 @@
     </div>
 
 </div>
+
+{{-- JavaScript libraries --}}
 
 <script src="{{ asset('vendor/jquery-3.5.1.js') }}"></script>
 
@@ -420,4 +534,5 @@
 @yield('script')
 
 </body>
+
 </html>
