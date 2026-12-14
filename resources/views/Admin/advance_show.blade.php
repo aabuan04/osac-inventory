@@ -36,11 +36,13 @@
                 <hr>
             @endif
             <form method="POST" action="{{ route('advance.void', $advance->id) }}"
-                                          onsubmit="var r = prompt('Reason for voiding:'); if (!r || !r.trim()) { return false; } this.elements.void_reason.value = r; return true;">
-                                        @csrf
-                                        <input type="hidden" name="void_reason">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Void Cash Advance</button>
-                                    </form>
+                  data-action-type="reason" data-action-title="Void cash advance"
+                  data-action-message="Please provide a reason for voiding this cash advance."
+                  data-action-field="void_reason" data-action-maxlength="200" data-action-confirm="Void cash advance">
+                @csrf
+                <input type="hidden" name="void_reason">
+                <button type="submit" class="btn btn-sm btn-outline-danger">Void Cash Advance</button>
+            </form>
         @endif
     </div>
 </div>
@@ -62,11 +64,13 @@
                                 Voided: {{ $m->void_reason }}
                             @else
                                 <form method="POST" action="{{ route('advance.repayment.void', $m->id) }}"
-                                          onsubmit="var r = prompt('Reason for voiding:'); if (!r || !r.trim()) { return false; } this.elements.void_reason.value = r; return true;">
-                                        @csrf
-                                        <input type="hidden" name="void_reason">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Void</button>
-                                    </form>
+                                      data-action-type="reason" data-action-title="Void repayment"
+                                      data-action-message="Please provide a reason for voiding this cash-advance repayment."
+                                      data-action-field="void_reason" data-action-maxlength="200" data-action-confirm="Void repayment">
+                                    @csrf
+                                    <input type="hidden" name="void_reason">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Void</button>
+                                </form>
                             @endif
                         </td>
                     </tr>

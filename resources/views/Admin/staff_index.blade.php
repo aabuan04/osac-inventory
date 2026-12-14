@@ -83,7 +83,10 @@
                                 </form>
 
                                 <form method="POST" action="{{ route('staff.admin', $u->id) }}" class="d-inline-block mr-2"
-                                      onsubmit="return confirm('Change this account's role?');">
+                                      data-action-type="confirm" data-action-title="Change account role?"
+                                      data-action-message="Change {{ $u->name }}'s access level?"
+                                      data-action-confirm="{{ $u->is_admin ? 'Remove admin access' : 'Make admin' }}"
+                                      data-action-button="btn-warning">
                                     @csrf
                                     <button type="submit" class="btn btn-sm btn-outline-primary">
                                         {{ $u->is_admin ? 'Remove Admin' : 'Make Admin' }}
@@ -92,7 +95,9 @@
 
                                 @if ($u->id != auth()->id())
                                     <form method="POST" action="{{ route('staff.delete', $u->id) }}" class="d-inline-block"
-                                          onsubmit="return confirm('Delete this account?');">
+                                          data-action-type="confirm" data-action-title="Delete staff account?"
+                                          data-action-message="This permanently removes {{ $u->name }}'s account. This cannot be undone."
+                                          data-action-confirm="Delete account">
                                         @csrf
                                         <button type="submit" class="btn btn-sm btn-danger">Delete</button>
                                     </form>

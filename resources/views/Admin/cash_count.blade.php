@@ -86,7 +86,9 @@
                                     Voided: {{ $c->void_reason }}
                                 @else
                                     <form method="POST" action="{{ route('cashcount.void', $c->id) }}"
-                                          onsubmit="var r = prompt('Reason for voiding:'); if (!r || !r.trim()) { return false; } this.elements.void_reason.value = r; return true;">
+                                          data-action-type="reason" data-action-title="Void cash count"
+                                          data-action-message="Please provide a reason for voiding this cash count."
+                                          data-action-field="void_reason" data-action-maxlength="200" data-action-confirm="Void cash count">
                                         @csrf
                                         <input type="hidden" name="void_reason">
                                         <button class="btn btn-sm btn-outline-danger">Void</button>

@@ -19,7 +19,7 @@
             <h5>I. Client Information (optional)</h5>
             <div class="form-group">
                 <label>Client type</label>
-                @foreach (['Citizen', 'Business', 'Government'] as $clientType)
+                @foreach ($clientTypes as $clientType)
                     <label class="font-weight-normal mr-3">
                         <input type="radio" name="client_type" value="{{ $clientType }}" {{ old('client_type', $response->client_type ?? '') === $clientType ? 'checked' : '' }}>
                         {{ $clientType === 'Government' ? 'Government (Employee or another agency)' : $clientType }}

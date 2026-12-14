@@ -44,8 +44,8 @@
             <table class="table table-bordered" width="100%" cellspacing="0">
                 <thead>
                     <tr>
-                        <th>Code</th>
-                        <th>Name</th>
+                        <th class="text-nowrap">Code</th>
+                        <th class="text-nowrap">Name</th>
                         <th>Category</th>
                         <th>Unit</th>
                         <th>Stock</th>
@@ -57,8 +57,8 @@
                 <tbody>
                     @foreach($products as $row)
                     <tr>
-                        <td>{{ $row->product_code }}</td>
-                        <td>{{ $row->name }}</td>
+                        <td class="text-nowrap">{{ $row->product_code }}</td>
+                        <td class="text-nowrap">{{ $row->name }}</td>
                         <td>{{ $row->category }}</td>
                         <td>{{ $row->unit }}</td>
 
@@ -79,7 +79,13 @@
                                 <a href="{{ route('stock.adjust', ['product' => $row->id]) }}" class="btn btn-sm btn-warning">Adjust</a>
                                 <a href="{{ route('stock.history', $row->id) }}" class="btn btn-sm btn-secondary">History</a>
                                 <form method="POST" action="{{ route('product.delete', $row->id) }}" class="d-inline"
-                                      data-name="{{ $row->name }}" onsubmit="return askReason(this);">
+                                      data-action-type="reason"
+                                      data-action-title="Delete product"
+                                      data-action-message="You are about to delete this product. Please provide a reason."
+                                      data-action-reason-label="Reason for deleting {{ $row->name }}"
+                                      data-action-field="reason"
+                                      data-action-maxlength="200"
+                                      data-action-confirm="Delete product">
                                     @csrf
                                     <input type="hidden" name="reason">
                                     <button type="submit" class="btn btn-sm btn-danger">Delete</button>
@@ -97,14 +103,4 @@
         </div>
     </div>
 </div>
-@endsection
-@section('script')
-<script>
-   function askReason(form) {
-       var reason = prompt('Reason for deleting "' + form.dataset.name + '":');
-       if (!reason || !reason.trim()) { return false; }
-       form.elements.reason.value = reason;
-       return true;
-   }
-</script>
 @endsection

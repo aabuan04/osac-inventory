@@ -95,6 +95,8 @@ class CsmResponseTest extends TestCase
             ->get(route('csm.index'))
             ->assertOk()
             ->assertSee('Client Satisfaction Responses')
+            ->assertSee('CSM Summary')
+            ->assertSee('Print summary')
             ->assertSee('Training');
 
         $this->actingAs(User::factory()->create())
@@ -102,6 +104,54 @@ class CsmResponseTest extends TestCase
             ->assertOk()
             ->assertSee(route('csm.print', $response->id), false)
             ->assertSee('Print exact form');
+    }
+
+    public function test_csm_index_summarizes_responses_and_filters_by_recorded_date()
+    {
+        CsmResponse::create([
+            'client_type' => 'Citizen',
+            'beneficiary_categories' => ['Farmer'],
+            'client_flags' => ['PWD'],
+            'interventions' => ['Training', 'Others'],
+            'overall_rating' => 4,
+            'sqd1' => 5,
+            'created_at' => '2026-01-15 12:00:00',
+            'updated_at' => '2026-01-15 12:00:00',
+        ]);
+        CsmResponse::create([
+            'client_type' => 'Business',
+            'beneficiary_categories' => ['Fisher'],
+            'client_flags' => [],
+            'interventions' => ['Market Services'],
+            'overall_rating' => 2,
+            'sqd1' => 3,
+            'created_at' => '2026-02-01 12:00:00',
+            'updated_at' => '2026-02-01 12:00:00',
+        ]);
+
+        $staff = User::factory()->create();
+        $filtered = $this->actingAs($staff)
+            ->get(route('csm.index', ['from' => '2026-01-01', 'to' => '2026-01-31']))
+            ->assertOk()
+            ->assertSee('CSM Summary')
+            ->assertSee('Print summary')
+            ->assertSee('csm-response-list no-print', false);
+
+        $summary = $filtered->viewData('summary');
+        $this->assertSame(1, $summary['totalResponses']);
+        $this->assertSame(1, $summary['beneficiaryCategories']['Farmer']);
+        $this->assertSame(1, $summary['clientTypes']['Citizen']);
+        $this->assertSame(1, $summary['clientFlags']['PWD']);
+        $this->assertSame(1, $summary['interventions']['Training']);
+        $this->assertSame(4.0, $summary['overallRatingAverage']);
+        $this->assertSame(5.0, $summary['sqdAverages'][0]['average']);
+
+        $allResponses = $this->get(route('csm.index'))->assertOk()->viewData('summary');
+        $this->assertSame(2, $allResponses['totalResponses']);
+        $this->assertSame(3.0, $allResponses['overallRatingAverage']);
+
+        $this->get(route('csm.index', ['from' => '2026-02-01', 'to' => '2026-01-01']))
+            ->assertSessionHasErrors('to');
     }
 
     public function test_print_route_uses_the_original_pdf_template_and_saved_responses()

@@ -82,7 +82,9 @@
                                     Voided: {{ $payment->void_reason }}
                                 @else
                                     <form method="POST" action="{{ route('payment.void', $payment->id) }}"
-                                          onsubmit="var r = prompt('Reason for voiding this payment:'); if (!r || !r.trim()) { return false; } this.elements.void_reason.value = r; return true;">
+                                          data-action-type="reason" data-action-title="Void payment"
+                                          data-action-message="Please provide a reason for voiding this payment."
+                                          data-action-field="void_reason" data-action-maxlength="200" data-action-confirm="Void payment">
                                         @csrf
                                         <input type="hidden" name="void_reason">
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Void</button>
@@ -102,7 +104,8 @@
 <div class="card mb-3 no-print">
     <div class="card-body">
         <form method="POST" action="{{ route('sale.void', $sale->id) }}" class="form-inline"
-              onsubmit="return confirm('Void this sale? The stock will be returned and the sale will be removed from reports.');">
+              data-action-type="confirm" data-action-title="Void this sale?"
+              data-action-message="The stock will be returned and this sale will be removed from reports.">
             @csrf
             <label class="mr-2">Reason for voiding</label>
             <input type="text" name="void_reason" class="form-control mr-2" style="min-width:300px" maxlength="255" required>

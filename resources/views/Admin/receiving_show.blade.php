@@ -35,7 +35,8 @@
     <div class="card mb-3 no-print">
         <div class="card-body">
             <form method="POST" action="{{ route('receiving.void', $receiving->id) }}" class="form-inline"
-                  onsubmit="return confirm('Void this receiving? The quantities will be taken out of stock.');">
+                  data-action-type="confirm" data-action-title="Void this receiving?"
+                  data-action-message="The received quantities will be taken out of stock.">
                 @csrf
                 <label class="mr-2">Reason for voiding</label>
                 <input type="text" name="void_reason" class="form-control mr-2" style="min-width:300px" maxlength="200" required>

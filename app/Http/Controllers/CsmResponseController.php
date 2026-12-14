@@ -20,6 +20,8 @@ class CsmResponseController extends Controller
         'Others',
     ];
 
+    private $clientTypes = ['Citizen', 'Business', 'Government'];
+
     private $beneficiaryCategories = [
         'Farmer',
         'Fisher',
@@ -34,23 +36,63 @@ class CsmResponseController extends Controller
 
     private $clientFlags = ['ARB', "IP's", 'PWD', "4P's"];
 
-    public function index()
+    public function index(Request $request)
     {
-        $responses = CsmResponse::with('receiving.supplier', 'submitter')
-            ->latest()
-            ->paginate(25);
+        $filters = $request->validate([
+            'from' => 'nullable|date_format:Y-m-d',
+            'to' => 'nullable|date_format:Y-m-d',
+        ]);
+        $from = $filters['from'] ?? null;
+        $to = $filters['to'] ?? null;
 
-        return view('Admin.csm_index', compact('responses'));
+        if ($from && $to && $to < $from) {
+            throw ValidationException::withMessages([
+                'to' => 'The end date must be on or after the start date.',
+            ]);
+        }
+
+        $query = CsmResponse::query();
+        if ($from) {
+            $query->whereDate('created_at', '>=', $from);
+        }
+        if ($to) {
+            $query->whereDate('created_at', '<=', $to);
+        }
+
+        $summaryResponses = (clone $query)->get([
+            'beneficiary_categories',
+            'client_type',
+            'client_flags',
+            'interventions',
+            'overall_rating',
+            'sqd1',
+            'sqd2',
+            'sqd3',
+            'sqd4',
+            'sqd5',
+            'sqd6',
+            'sqd7',
+            'sqd8',
+        ]);
+        $summary = $this->summarize($summaryResponses);
+
+        $responses = (clone $query)->with('receiving.supplier', 'submitter')
+            ->latest()
+            ->paginate(25)
+            ->appends($filters);
+
+        return view('Admin.csm_index', compact('responses', 'summary', 'from', 'to'));
     }
 
     public function create()
     {
         $receivings = $this->receivingOptions();
         $interventions = $this->interventions;
+        $clientTypes = $this->clientTypes;
         $beneficiaryCategories = $this->beneficiaryCategories;
         $clientFlags = $this->clientFlags;
 
-        return view('Admin.csm_create', compact('receivings', 'interventions', 'beneficiaryCategories', 'clientFlags'));
+        return view('Admin.csm_create', compact('receivings', 'interventions', 'clientTypes', 'beneficiaryCategories', 'clientFlags'));
     }
 
     public function store(Request $request)
@@ -70,10 +112,11 @@ class CsmResponseController extends Controller
         $this->authorizeEdit($response);
         $receivings = $this->receivingOptions($response->receiving_id);
         $interventions = $this->interventions;
+        $clientTypes = $this->clientTypes;
         $beneficiaryCategories = $this->beneficiaryCategories;
         $clientFlags = $this->clientFlags;
 
-        return view('Admin.csm_create', compact('receivings', 'interventions', 'beneficiaryCategories', 'clientFlags', 'response'));
+        return view('Admin.csm_create', compact('receivings', 'interventions', 'clientTypes', 'beneficiaryCategories', 'clientFlags', 'response'));
     }
 
     public function update(Request $request, $id)
@@ -110,7 +153,7 @@ class CsmResponseController extends Controller
     private function validatedResponse(Request $request)
     {
         $validated = $request->validate([
-            'client_type' => ['nullable', Rule::in(['Citizen', 'Business', 'Government'])],
+            'client_type' => ['nullable', Rule::in($this->clientTypes)],
             'beneficiary_type' => ['nullable', Rule::in(['Individual', 'Group'])],
             'beneficiary_categories' => 'nullable|array',
             'beneficiary_categories.*' => ['required', Rule::in($this->beneficiaryCategories)],
@@ -218,6 +261,86 @@ class CsmResponseController extends Controller
             ->orderByDesc('received_date')
             ->orderByDesc('id')
             ->get();
+    }
+
+    private function summarize($responses)
+    {
+        $summary = [
+            'totalResponses' => $responses->count(),
+            'beneficiaryCategories' => array_fill_keys($this->beneficiaryCategories, 0) + ['Unspecified' => 0, 'Other / unlisted' => 0],
+            'clientTypes' => array_fill_keys($this->clientTypes, 0) + ['Unspecified' => 0, 'Other / unlisted' => 0],
+            'clientFlags' => array_fill_keys($this->clientFlags, 0) + ['Unspecified' => 0, 'Other / unlisted' => 0],
+            'interventions' => array_fill_keys($this->interventions, 0) + ['Unspecified' => 0, 'Other / unlisted' => 0],
+            'overallRatingAverage' => null,
+            'overallRatingCount' => 0,
+            'sqdAverages' => [],
+        ];
+        $ratingTotals = ['overall' => 0];
+        $ratingCounts = ['overall' => 0];
+        for ($i = 1; $i <= 8; $i++) {
+            $ratingTotals['sqd' . $i] = 0;
+            $ratingCounts['sqd' . $i] = 0;
+        }
+
+        foreach ($responses as $response) {
+            $this->countSelections($summary['beneficiaryCategories'], $response->beneficiary_categories);
+            $this->countSingleSelection($summary['clientTypes'], $response->client_type);
+            $this->countSelections($summary['clientFlags'], $response->client_flags);
+            $this->countSelections($summary['interventions'], $response->interventions);
+
+            if ($response->overall_rating !== null) {
+                $ratingTotals['overall'] += (int) $response->overall_rating;
+                $ratingCounts['overall']++;
+            }
+
+            for ($i = 1; $i <= 8; $i++) {
+                $field = 'sqd' . $i;
+                if ($response->$field !== null) {
+                    $ratingTotals[$field] += (int) $response->$field;
+                    $ratingCounts[$field]++;
+                }
+            }
+        }
+
+        if ($ratingCounts['overall'] > 0) {
+            $summary['overallRatingAverage'] = round($ratingTotals['overall'] / $ratingCounts['overall'], 2);
+        }
+        $summary['overallRatingCount'] = $ratingCounts['overall'];
+
+        for ($i = 1; $i <= 8; $i++) {
+            $field = 'sqd' . $i;
+            $summary['sqdAverages'][] = [
+                'label' => 'SQD' . $i,
+                'average' => $ratingCounts[$field] > 0
+                    ? round($ratingTotals[$field] / $ratingCounts[$field], 2)
+                    : null,
+                'count' => $ratingCounts[$field],
+            ];
+        }
+
+        return $summary;
+    }
+
+    private function countSelections(array &$counts, $selections)
+    {
+        $selections = is_array($selections) ? array_unique($selections) : [];
+        if (!$selections) {
+            $counts['Unspecified']++;
+            return;
+        }
+
+        foreach ($selections as $selection) {
+            $key = array_key_exists($selection, $counts) ? $selection : 'Other / unlisted';
+            $counts[$key]++;
+        }
+    }
+
+    private function countSingleSelection(array &$counts, $selection)
+    {
+        $key = $selection === null || $selection === ''
+            ? 'Unspecified'
+            : (array_key_exists($selection, $counts) ? $selection : 'Other / unlisted');
+        $counts[$key]++;
     }
 
     private function authorizeEdit(CsmResponse $response)

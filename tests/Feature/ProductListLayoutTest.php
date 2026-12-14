@@ -16,6 +16,15 @@ class ProductListLayoutTest extends TestCase
         $this->post('/system-settings', ['start_date' => '2026-12-14']);
         $this->post('/opening-stock', ['rows' => [['name' => 'Rice', 'unit' => 'kg', 'quantity' => 5]]])->assertSessionHasNoErrors();
 
-        $this->get('/all-product')->assertOk()->assertSee('class="text-nowrap actions-cell"', false)->assertSee('Delete');
+        $this->get('/all-product')
+            ->assertOk()
+            ->assertSee('class="text-nowrap actions-cell"', false)
+            ->assertSee('<th class="text-nowrap">Code</th>', false)
+            ->assertSee('<th class="text-nowrap">Name</th>', false)
+            ->assertSee('<td class="text-nowrap">', false)
+            ->assertSee('data-action-type="reason"', false)
+            ->assertSee('amad-action-modal')
+            ->assertDontSee('prompt(', false)
+            ->assertSee('Delete');
     }
 }

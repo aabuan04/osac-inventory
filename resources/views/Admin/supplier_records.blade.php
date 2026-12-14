@@ -60,7 +60,9 @@
                                 @else
                                     <a href="{{ route('past.edit', $r->id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
                                     <form method="POST" action="{{ route('past.void', $r->id) }}" class="d-inline"
-                                          onsubmit="var r = prompt('Reason for voiding:'); if (!r || !r.trim()) { return false; } this.elements.void_reason.value = r; return true;">
+                                          data-action-type="reason" data-action-title="Void supplier record"
+                                          data-action-message="Please provide a reason for voiding this supplier record."
+                                          data-action-field="void_reason" data-action-maxlength="200" data-action-confirm="Void record">
                                         @csrf
                                         <input type="hidden" name="void_reason">
                                         <button class="btn btn-sm btn-outline-danger">Void</button>
