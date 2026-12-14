@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Product;
-use App\Models\ReceivingItem;
 use App\Models\StockMovement;
 
 // Inventory per week for one month: Beginning and Ending stock of each product, plus month totals.
@@ -27,12 +26,9 @@ class WeeklyInventoryService
             ];
         }
 
-        $latest = ReceivingItem::with('receiving.supplier')
-            ->whereHas('receiving', function ($q) { $q->where('status', 'active'); })
-            ->get()
-            ->sortBy(function ($i) {
-                return substr($i->receiving->received_date, 0, 10) . '-' . str_pad($i->receiving_id, 10, '0', STR_PAD_LEFT);
-            })->keyBy('product_id');
+        $sources = app(\App\Services\SupplierSourceService::class);
+        $latest = $sources->latestReceivings($end);
+        $openingSources = $sources->openingSuppliers($end);
 
         $ledger = StockMovement::whereDate('movement_date', '<=', $end)->get()->groupBy('product_id');
 
@@ -82,9 +78,8 @@ class WeeklyInventoryService
                 continue;
             }
 
-            $last = $latest->get($p->id);
             $rows[] = [
-                'enterprise' => $last && $last->receiving && $last->receiving->supplier ? $last->receiving->supplier->name : '(none)',
+                'enterprise' => $sources->label($p->id, $latest, $openingSources, '(none)'),
                 'product' => $p->name, 'unit' => $p->unit, 'price' => (float) $p->sales_unit_price,
                 'weeks' => $cells,
                 'received' => round($received, 2), 'sold' => round($sold, 2), 'pulled' => round($pulled, 2),

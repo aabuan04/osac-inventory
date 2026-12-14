@@ -7,7 +7,7 @@
     </div>
     <div class="card-body">
         @include('Admin.partials.messages')
-        <p class="small text-muted">Changes here do not affect stock, cash or supplier payables. Every change is saved in the Activity Log.</p>
+        <p class="small text-muted">Changes here do not affect stock or cash. Every change is saved in the Activity Log.</p>
 
         <form method="POST" action="{{ route('past.update', $row->id) }}">
             @csrf

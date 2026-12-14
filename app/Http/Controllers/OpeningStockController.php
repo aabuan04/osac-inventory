@@ -21,7 +21,7 @@ class OpeningStockController extends Controller
         return view('Admin.opening_stock', [
             'start' => SystemStart::date(),
             'products' => Product::orderBy('name')->get(),
-            'done' => StockMovement::with('product', 'user')->where('type', 'opening')->orderByDesc('id')->take(30)->get(),
+            'done' => StockMovement::with('product', 'user', 'supplier')->where('type', 'opening')->orderByDesc('id')->take(30)->get(),
         ]);
     }
 
@@ -34,8 +34,15 @@ class OpeningStockController extends Controller
         }
 
         // Ignore blank rows. A row with only some boxes filled is reported below.
+        $request->validate(['rows' => 'required|array', 'rows.*' => 'array']);
         $rows = collect($request->rows)->filter(function ($r) {
-            return trim($r['name'] ?? '') !== '' || trim($r['quantity'] ?? '') !== '';
+            foreach (['name', 'quantity', 'unit', 'unit_price'] as $field) {
+                $value = $r[$field] ?? null;
+                if ($value !== null && (!is_scalar($value) || trim((string) $value) !== '')) {
+                    return true;
+                }
+            }
+            return false;
         })->values()->all();
 
         if (!$rows) {
@@ -46,7 +53,8 @@ class OpeningStockController extends Controller
         $request->validate([
             'rows.*.name'     => 'required|string|max:150',
             'rows.*.unit'     => 'required|string|max:50',
-            'rows.*.quantity' => 'required|numeric|min:0.01',
+            'rows.*.quantity' => 'required|numeric|min:0.01|max:99999999.99',
+            'rows.*.unit_price' => 'required|numeric|min:0|max:99999999.99',
         ]);
 
         // The same product twice on one form is a mistake
@@ -63,10 +71,11 @@ class OpeningStockController extends Controller
             foreach ($rows as $n => $r) {
                 $name = trim($r['name']);
                 $qty = round((float) $r['quantity'], 2);
+                $price = round((float) $r['unit_price'], 2);
                 $product = Product::whereRaw('LOWER(name) = ?', [strtolower($name)])->lockForUpdate()->first();
 
-                if ($product && StockMovement::where('product_id', $product->id)->exists()) {
-                    throw ValidationException::withMessages(['rows' => 'Row ' . ($n + 1) . ': "' . $product->name . '" already has stock movements. Use Adjust Stock for it.']);
+                if ($product && ((float) $product->stock != 0 || StockMovement::where('product_id', $product->id)->exists())) {
+                    throw ValidationException::withMessages(['rows' => 'Row ' . ($n + 1) . ': "' . $product->name . '" already has stock or stock movements. Use Adjust Stock for it.']);
                 }
 
                 $created = false;
@@ -77,20 +86,23 @@ class OpeningStockController extends Controller
                         'category'         => 'General',
                         'stock'            => 0,
                         'unit'             => trim($r['unit']),
-                        'unit_price'       => 0,
-                        'sales_unit_price' => 0,
+                        'unit_price'       => $price,
+                        'sales_unit_price' => $price,
                     ]);
                     $created = true;
-                } elseif (trim($r['unit']) !== '' && $product->unit !== trim($r['unit'])) {
+                } else {
                     $product->unit = trim($r['unit']);
+                    $product->unit_price = $price;
                     $product->save();
                 }
 
-                $stock->move($product->id, $qty, 'opening', $start, 'Opening stock', 'opening', null);
+                $movement = $stock->move($product->id, $qty, 'opening', $start, 'Opening stock', 'opening', null);
+                $movement->opening_unit_price = $price;
+                $movement->save();
 
                 AuditLog::record('opening_stock', $product,
                     ['product' => $product->name, 'stock' => 0],
-                    ['product' => $product->name, 'stock' => $qty, 'unit' => trim($r['unit']), 'date' => $start, 'new product' => $created ? 'yes' : 'no'],
+                    ['product' => $product->name, 'stock' => $qty, 'unit' => trim($r['unit']), 'date' => $start, 'new product' => $created ? 'yes' : 'no', 'supplier_id' => null, 'unit_price' => $price, 'total' => round($qty * $price, 2)],
                     'Opening stock');
             }
         });

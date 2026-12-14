@@ -7,6 +7,7 @@ use App\Models\PastDelivery;
 use App\Models\Receiving;
 use App\Models\Supplier;
 use Illuminate\Http\Request;
+use App\Services\SupplierRegistry;
 
 // Supplier Directory: the list of suppliers (name, association, address, contact). It does not touch stock or money.
 class SupplierDirectoryController extends Controller
@@ -15,7 +16,7 @@ class SupplierDirectoryController extends Controller
     {
         $q = trim((string) $request->q);
         $year = preg_match('/^\d{4}$/', (string) $request->year) ? $request->year : '';
-        $type = in_array($request->type, Supplier::TYPES) ? $request->type : '';
+        $type = in_array($request->type, array_merge(Supplier::TYPES, ['unclassified']), true) ? $request->type : '';
 
         // Deliveries per supplier: normal receivings plus past deliveries kept as history
         $deliveries = [];
@@ -35,18 +36,20 @@ class SupplierDirectoryController extends Controller
             if (!isset($stats[$sid])) {
                 $stats[$sid] = ['deliveries' => 0, 'last' => $date];
             }
-            $stats[$sid]['deliveries']++;
-            $stats[$sid]['last'] = max($stats[$sid]['last'], $date);
             if ($year === '' || substr($date, 0, 4) === $year) {
+                if (!isset($uniqueInYear[$sid])) { $stats[$sid] = ['deliveries' => 0, 'last' => $date]; }
+                $stats[$sid]['deliveries']++;
+                $stats[$sid]['last'] = max($stats[$sid]['last'], $date);
                 $uniqueInYear[$sid] = true;
             }
         }
 
         $all = Supplier::orderBy('name')->get();
 
-        $suppliers = $all->filter(function ($s) use ($q, $type) {
-            return ($q === '' || stripos($s->name . ' ' . $s->association . ' ' . $s->address, $q) !== false)
-                && ($type === '' || $s->type === $type);
+        $suppliers = $all->filter(function ($s) use ($q, $type, $year, $uniqueInYear) {
+            return ($q === '' || stripos($s->supplier_code . ' ' . $s->name . ' ' . $s->association . ' ' . $s->address . ' ' . $s->contact_no, $q) !== false)
+                && ($type === '' || ($type === 'unclassified' ? !$s->category_label : $s->category_label === $type))
+                && ($year === '' || isset($uniqueInYear[$s->id]));
         })->values();
 
         krsort($years);
@@ -64,9 +67,14 @@ class SupplierDirectoryController extends Controller
 
     public function store(Request $request)
     {
-        $data = $this->validated($request, null);
-        $supplier = Supplier::create($data);
+        $registry = app(SupplierRegistry::class);
+        $data = $registry->validated($request);
+        $supplier = $registry->save(new Supplier, $data);
         AuditLog::record('create', $supplier, null, $data, null);
+
+        if ($request->expectsJson()) {
+            return response()->json(['supplier' => $supplier->only(['id', 'name', 'address', 'contact_no', 'association']) + ['supplier_code' => $supplier->supplier_code, 'category' => $supplier->category_label]], 201);
+        }
 
         return redirect()->route('supplier.directory')->with('success', 'Supplier added.');
     }
@@ -79,9 +87,10 @@ class SupplierDirectoryController extends Controller
     public function update(Request $request, $id)
     {
         $supplier = Supplier::findOrFail($id);
-        $data = $this->validated($request, $supplier->id);
+        $registry = app(SupplierRegistry::class);
+        $data = $registry->validated($request, $supplier->id);
         $old = $supplier->only(array_keys($data));
-        $supplier->update($data);
+        $registry->save($supplier, $data);
 
         if ($old != $data) {
             AuditLog::record('update', $supplier, $old, $data, null);
@@ -90,27 +99,4 @@ class SupplierDirectoryController extends Controller
         return redirect()->route('supplier.directory')->with('success', 'Supplier saved.');
     }
 
-    private function validated(Request $request, $ignoreId)
-    {
-        $request->merge(['name' => trim((string) $request->name)]);
-
-        $request->validate([
-            'name'        => ['required', 'string', 'max:150', function ($attr, $value, $fail) use ($ignoreId) {
-                $exists = Supplier::whereRaw('LOWER(name) = ?', [strtolower($value)])->when($ignoreId, function ($q) use ($ignoreId) { $q->where('id', '!=', $ignoreId); })->exists();
-                if ($exists) {
-                    $fail('A supplier with this name already exists.');
-                }
-            }],
-            'association' => 'nullable|string|max:150',
-            'address'     => 'nullable|string|max:200',
-            'contact_no'  => 'nullable|string|max:50',
-            'type'        => ['nullable', \Illuminate\Validation\Rule::in(Supplier::TYPES)],
-        ]);
-
-        return [
-            'name' => $request->name, 'association' => $request->association ?: null,
-            'address' => $request->address ?: null, 'contact_no' => $request->contact_no ?: null,
-            'type' => $request->type ?: null,
-        ];
-    }
 }

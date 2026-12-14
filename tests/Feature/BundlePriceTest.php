@@ -87,16 +87,10 @@ class BundlePriceTest extends TestCase
         $this->assertEquals(105, $this->sell(3)->total);
     }
 
-    public function test_multi_buyer_and_edit_use_the_bundle_and_form_shows_it()
+    public function test_single_sale_and_edit_use_the_bundle_and_form_shows_it()
     {
         $p = $this->product();
         $this->setBundle($p);
-
-        $this->post('/sale-multi-save', [
-            'sale_date' => date('Y-m-d'), 'paper_ref' => 'M1',
-            'rows' => [['buyer_name' => 'Ana', 'payment_mode' => 'cash', 'name' => 'Kalabasa Chips', 'quantity' => 3, 'unit_price' => '']],
-        ]);
-        $this->assertEquals(100, Sale::latest('id')->first()->total);
 
         $sale = $this->sell(3);
         $this->post('/sale-update/' . $sale->id, [

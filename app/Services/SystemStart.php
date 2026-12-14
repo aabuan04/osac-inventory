@@ -6,7 +6,7 @@ use App\Models\AppSetting;
 use Illuminate\Validation\ValidationException;
 
 // The system start date: the day the system takes over from Excel.
-// Empty means no rule. Records dated before it are history only and never move stock or money.
+// Empty means no rule. New inventory transactions before it are refused. Existing records remain unchanged.
 class SystemStart
 {
     const KEY = 'system_start_date';
@@ -24,7 +24,7 @@ class SystemStart
         return $start !== null && $date && substr((string) $date, 0, 10) < $start;
     }
 
-    // Refuse a sale, pull out or adjustment dated before the start date
+    // Refuse a receiving, sale, pull out or adjustment dated before the start date
     public static function guard($field, $date)
     {
         if (self::isBefore($date)) {

@@ -6,16 +6,17 @@
         @include('Admin.partials.messages')
         <form method="POST" action="{{ $supplier ? route('supplier.update', $supplier->id) : route('supplier.store') }}" style="max-width:620px">
             @csrf
+            @if ($supplier)<p class="text-muted">Supplier ID: <b>{{ $supplier->supplier_code }}</b></p>@endif
             <div class="form-group">
                 <label>Supplier name</label>
                 <input type="text" name="name" class="form-control" maxlength="150" required value="{{ old('name', optional($supplier)->name) }}">
             </div>
             <div class="form-group">
-                <label>Supplier type</label>
-                <select name="type" class="form-control">
-                    <option value="">- Not set -</option>
+                <label>Supplier category</label>
+                <select name="type" class="form-control" required>
+                    <option value="">Select category</option>
                     @foreach (\App\Models\Supplier::TYPES as $t)
-                        <option value="{{ $t }}" {{ old('type', optional($supplier)->type) === $t ? 'selected' : '' }}>{{ $t }}</option>
+                        <option value="{{ $t }}" {{ old('type', optional($supplier)->category_label) === $t ? 'selected' : '' }}>{{ $t }}</option>
                     @endforeach
                 </select>
             </div>

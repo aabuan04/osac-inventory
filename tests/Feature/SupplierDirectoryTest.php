@@ -21,11 +21,11 @@ class SupplierDirectoryTest extends TestCase
 
     public function test_add_edit_and_list_without_touching_stock()
     {
-        $this->post('/supplier-save', ['name' => 'Agri Tayo Farmers Association Inc.', 'address' => 'Bauang', 'contact_no' => '0999'])->assertSessionHasNoErrors();
+        $this->post('/supplier-save', ['name' => 'Agri Tayo Farmers Association Inc.', 'type' => 'FCA', 'address' => 'Bauang', 'contact_no' => '0999'])->assertSessionHasNoErrors();
         $s = Supplier::first();
         $this->assertSame(0, Product::count());
 
-        $this->post('/supplier-update/' . $s->id, ['name' => 'Agri Tayo Farmers Association Inc.', 'address' => 'Bauang LU'])->assertSessionHasNoErrors();
+        $this->post('/supplier-update/' . $s->id, ['name' => 'Agri Tayo Farmers Association Inc.', 'type' => 'FCA', 'address' => 'Bauang LU'])->assertSessionHasNoErrors();
         $this->assertSame('Bauang LU', $s->fresh()->address);
         $this->assertDatabaseHas('audit_logs', ['action' => 'update']);
 
@@ -37,8 +37,8 @@ class SupplierDirectoryTest extends TestCase
 
     public function test_duplicate_name_is_refused()
     {
-        $this->post('/supplier-save', ['name' => 'MP Enterprise'])->assertSessionHasNoErrors();
-        $this->post('/supplier-save', ['name' => 'mp enterprise'])->assertSessionHasErrors('name');
+        $this->post('/supplier-save', ['name' => 'MP Enterprise', 'type' => 'MSME'])->assertSessionHasNoErrors();
+        $this->post('/supplier-save', ['name' => 'mp enterprise', 'type' => 'MSME'])->assertSessionHasErrors('name');
         $this->assertSame(1, Supplier::count());
     }
 

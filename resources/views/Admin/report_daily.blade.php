@@ -43,7 +43,7 @@
                     <tr><td>Add: Cash advance repayments (cash)</td><td class="text-right">{{ number_format($flows['repayments'], 2) }}</td></tr>
                     <tr><td>Less: Cash advances (cash borrowed)</td><td class="text-right">({{ number_format($flows['advances'], 2) }})</td></tr>
                     <tr><td>Less: Expenses (cash)</td><td class="text-right">({{ number_format($flows['expenses'], 2) }})</td></tr>
-                    <tr><td>Less: Supplier payments (cash)</td><td class="text-right">({{ number_format($flows['supplier_payments'], 2) }})</td></tr>
+                    <tr><td>Less: Historical supplier payments (cash)</td><td class="text-right">({{ number_format($flows['supplier_payments'], 2) }})</td></tr>
                     <tr class="table-success"><th>Ending cash balance (expected cash on hand)</th><th class="text-right">{{ $ending === null ? '-' : number_format($ending, 2) }}</th></tr>
                 </tbody>
             </table>
@@ -99,7 +99,7 @@
         @php
             $cashLists = [
                 'Expenses' => $expenses->map(function ($e) { return [$e->category . ': ' . $e->description, $e->method, $e->amount]; }),
-                'Supplier Payments' => $supplierPayments->map(function ($s) { return [$s->supplier->name, $s->method, $s->amount]; }),
+                'Historical Supplier Payments' => $supplierPayments->map(function ($s) { return [$s->supplier->name, $s->method, $s->amount]; }),
                 'Cash Advances' => $advances->map(function ($a) { return [$a->name . ($a->purpose ? ': ' . $a->purpose : ''), 'cash', $a->amount]; }),
                 'Cash Advance Repayments' => $repayments->map(function ($r) { return [$r->advance->name, $r->method, $r->amount]; }),
             ];

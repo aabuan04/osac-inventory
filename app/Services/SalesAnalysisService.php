@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Product;
-use App\Models\ReceivingItem;
 use App\Models\SaleItem;
 
 // Sales by product / category / supplier with margin and fast / slow / dead moving
@@ -22,14 +21,6 @@ class SalesAnalysisService
             ->selectRaw('sale_items.product_id as pid, MAX(sales.sale_date) as last_date')
             ->groupBy('sale_items.product_id')->get()->keyBy('pid');
 
-        // Supplier of the latest active receiving of each product
-        $latest = ReceivingItem::with('receiving.supplier')
-            ->whereHas('receiving', function ($q) { $q->where('status', 'active'); })
-            ->get()
-            ->sortBy(function ($i) {
-                return substr($i->receiving->received_date, 0, 10) . '-' . str_pad($i->receiving_id, 10, '0', STR_PAD_LEFT);
-            })->keyBy('product_id');
-
         $products = [];
 
         foreach (Product::withTrashed()->orderBy('name')->get() as $p) {
@@ -43,11 +34,9 @@ class SalesAnalysisService
             }
 
             $cost = round($qty * (float) $p->unit_price, 2);
-            $last = $latest->get($p->id);
 
             $products[] = [
                 'name' => $p->name, 'unit' => $p->unit, 'category' => $p->category ?: '(none)',
-                'supplier' => $last && $last->receiving && $last->receiving->supplier ? $last->receiving->supplier->name : '(none)',
                 'qty' => $qty, 'amount' => $amount, 'cost' => $cost, 'margin' => round($amount - $cost, 2),
                 'stock' => round((float) $p->stock, 2),
                 'last_sale' => optional($lastSale->get($p->id))->last_date ? substr($lastSale->get($p->id)->last_date, 0, 10) : null,
@@ -73,7 +62,7 @@ class SalesAnalysisService
         if ($group === 'product') {
             $rows = collect($products)->sortByDesc('amount')->values()->all();
         } else {
-            $key = $group === 'supplier' ? 'supplier' : 'category';
+            $key = 'category';
             $rows = collect($products)->groupBy($key)->map(function ($items, $name) {
                 return [
                     'name' => $name, 'products' => $items->count(),

@@ -36,6 +36,7 @@
 @include('Admin.partials.letterhead')
 <h2>ONE STOP AGRIBUSINESS CENTER (OSAC)</h2>
 <p class="sub">MONTHLY SALES REPORT - {{ strtoupper(\Carbon\Carbon::parse($report['start'])->format('F Y')) }}</p>
+<p style="font-size:10px">Enterprise Name is left blank because supplier source is not tracked per sale.</p>
 <table>
     <thead>
         <tr>

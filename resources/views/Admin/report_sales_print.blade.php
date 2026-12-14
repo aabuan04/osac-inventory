@@ -5,7 +5,7 @@
 <title>OSAC Sales Analysis</title>
 @php
     $n = function ($v) { return $v === null ? '-' : number_format((float) $v, 2); };
-    $groups = ['product' => 'By Product', 'category' => 'By Category', 'supplier' => 'By Supplier'];
+    $groups = ['product' => 'By Product', 'category' => 'By Category'];
 @endphp
 <style>
     * { box-sizing: border-box; }
@@ -43,7 +43,7 @@
 <table>
     <thead>
         @if ($group === 'product')
-            <tr><th>Product</th><th>Category</th><th>Supplier</th><th class="num">Qty sold</th><th class="num">Sales</th><th class="num">Cost</th><th class="num">Margin</th><th class="num">Margin %</th><th class="num">Stock</th><th>Last sale</th><th>Movement</th></tr>
+            <tr><th>Product</th><th>Category</th><th class="num">Qty sold</th><th class="num">Sales</th><th class="num">Cost</th><th class="num">Margin</th><th class="num">Margin %</th><th class="num">Stock</th><th>Last sale</th><th>Movement</th></tr>
         @else
             <tr><th>{{ ucfirst($group) }}</th><th class="num">Products</th><th class="num">Sales</th><th class="num">Cost</th><th class="num">Margin</th><th class="num">Margin %</th></tr>
         @endif
@@ -52,7 +52,7 @@
         @foreach ($rows as $r)
             @if ($group === 'product')
                 <tr>
-                    <td>{{ $r['name'] }}</td><td>{{ $r['category'] }}</td><td>{{ $r['supplier'] }}</td>
+                    <td>{{ $r['name'] }}</td><td>{{ $r['category'] }}</td>
                     <td class="num">{{ $r['qty'] + 0 }} {{ $r['unit'] }}</td>
                     <td class="num">{{ $n($r['amount']) }}</td><td class="num">{{ $n($r['cost']) }}</td><td class="num">{{ $n($r['margin']) }}</td>
                     <td class="num">{{ $r['margin_pct'] === null ? '-' : $r['margin_pct'] . '%' }}</td>
@@ -71,7 +71,7 @@
     </tbody>
     <tfoot>
         <tr>
-            <td colspan="{{ $group === 'product' ? 4 : 2 }}">TOTAL</td>
+            <td colspan="{{ $group === 'product' ? 3 : 2 }}">TOTAL</td>
             <td class="num">{{ $n($total['amount']) }}</td><td class="num">{{ $n($total['cost']) }}</td><td class="num">{{ $n($total['margin']) }}</td>
             <td class="num">{{ $total['margin_pct'] === null ? '-' : $total['margin_pct'] . '%' }}</td>
             @if ($group === 'product')<td colspan="3"></td>@endif

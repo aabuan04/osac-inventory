@@ -23,6 +23,7 @@
                                     <a href="{{ route('receiving.show', $m->reference_id) }}">Receiving #{{ $m->reference_id }}</a>
                                 @endif
                                 {{ $m->reason }}
+                                @if ($m->supplier) <a href="{{ route('supplier.show', $m->supplier_id) }}">{{ $m->supplier->name }}</a> @endif
                             </td>
                             <td>{{ optional($m->user)->name ?: '-' }}</td>
                         </tr>

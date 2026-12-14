@@ -12,23 +12,11 @@
 
         <form method="POST" action="{{ $r ? route('past.update', $r->id) : route('past.store') }}" style="max-width:820px">
             @csrf
-            <div class="form-row">
-                <div class="form-group col-md-8">
-                    <label>Supplier</label>
-                    <input type="text" name="supplier_name" list="recSuppliers" class="form-control" required autocomplete="off" autofocus value="{{ $v('supplier_name', $r ? $r->supplier->name : '') }}">
-                    <datalist id="recSuppliers">@foreach ($suppliers as $s)<option value="{{ $s->name }}"></option>@endforeach</datalist>
-                </div>
-                <div class="form-group col-md-4">
-                    <label>Delivery date</label>
-                    <input type="date" name="delivery_date" class="form-control" required max="{{ date('Y-m-d') }}" value="{{ $v('delivery_date', $r ? substr($r->delivery_date, 0, 10) : session('last_past_date')) }}">
-                </div>
+            @include('Admin.partials.supplier_picker', ['selectedSupplierId' => old('supplier_id', $r ? $r->supplier_id : ($selectedSupplierId ?? null))])
+            <div class="form-group">
+                <label>Delivery date</label>
+                <input type="date" name="delivery_date" class="form-control" required max="{{ date('Y-m-d') }}" value="{{ $v('delivery_date', $r ? substr($r->delivery_date, 0, 10) : session('last_past_date')) }}">
             </div>
-            @unless ($r)
-                <div class="form-row">
-                    <div class="form-group col-md-8"><label>Address <small class="text-muted">(optional)</small></label><input type="text" name="address" class="form-control" maxlength="200" value="{{ old('address') }}"></div>
-                    <div class="form-group col-md-4"><label>Contact <small class="text-muted">(optional)</small></label><input type="text" name="contact_no" class="form-control" maxlength="50" value="{{ old('contact_no') }}"></div>
-                </div>
-            @endunless
             <div class="form-row">
                 <div class="form-group col-md-8"><label>Commodity</label><input type="text" name="commodity" class="form-control" required maxlength="150" value="{{ $v('commodity', $r ? $r->commodity : '') }}"></div>
                 <div class="form-group col-md-4"><label>Unit</label><input type="text" name="unit" list="unitList" autocomplete="off" class="form-control" required value="{{ $v('unit', $r ? $r->unit : '') }}"></div>
@@ -56,6 +44,7 @@
             @endunless
             <a href="{{ route('past.index') }}" class="btn btn-secondary">Cancel</a>
         </form>
+        <script src="{{ asset('js/supplier-picker.js') }}?v=5" defer></script>
         @include('Admin.partials.unit_list')
     </div>
 </div>

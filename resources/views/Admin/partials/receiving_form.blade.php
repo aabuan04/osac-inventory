@@ -38,23 +38,7 @@
     </div>
     <div class="alert alert-warning py-2 d-none" data-ref-warning>This Paper Ref is already used. Check that the paper was not encoded twice.</div>
 
-    <div class="form-group">
-        <label>Name of Supplier</label>
-        <input type="text" name="supplier_name" list="supplierList" class="form-control" required autocomplete="off" autofocus
-               value="{{ old('supplier_name', optional($supplier)->name) }}">
-    </div>
-    <div class="form-group">
-        <label>Address</label>
-        <input type="text" name="address" class="form-control" value="{{ old('address', optional($supplier)->address) }}">
-    </div>
-    <div class="form-group">
-        <label>Tel. / Mobile No.</label>
-        <input type="text" name="contact_no" class="form-control" value="{{ old('contact_no', optional($supplier)->contact_no) }}">
-    </div>
-    <div class="form-group">
-        <label>Name of Association/Cooperative</label>
-        <input type="text" name="association" class="form-control" value="{{ old('association', optional($supplier)->association) }}">
-    </div>
+    @include('Admin.partials.supplier_picker', ['selectedSupplierId' => old('supplier_id', optional($supplier)->id)])
 
     <div class="form-group">
         <label class="d-block">Terms of Payment/Transaction Type (please check one)</label>
@@ -66,11 +50,6 @@
         @endforeach
     </div>
 
-    <datalist id="supplierList">
-        @foreach ($suppliers as $s)
-            <option value="{{ $s->name }}">
-        @endforeach
-    </datalist>
     <datalist id="productList">
         @foreach ($products as $p)
             <option value="{{ $p->name }}">
@@ -140,5 +119,6 @@
         <a href="{{ $editing ? route('receiving.show', $receiving->id) : route('receiving.index') }}" class="btn btn-secondary">Cancel</a>
     </div>
 </form>
+<script src="{{ asset('js/supplier-picker.js') }}?v=5" defer></script>
 
 <script type="application/json" id="encode-data">{!! json_encode(['products' => (object) $info, 'already' => (object) [], 'refs' => $refs], JSON_HEX_TAG) !!}</script>

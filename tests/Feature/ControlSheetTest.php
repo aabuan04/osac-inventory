@@ -29,7 +29,7 @@ class ControlSheetTest extends TestCase
         $this->post('/pull-out', ['pullout_date' => '2026-06-08', 'product_id' => $oil->id, 'quantity' => 4, 'reason' => 'Pulled out'])->assertSessionHasNoErrors();
     }
 
-    public function test_sheet_shows_delivered_sold_and_left_of_one_supplier()
+    public function test_sheet_shows_delivered_without_attributing_sales()
     {
         $id = Supplier::where('name', 'MP Enterprise')->first()->id;
         $r = $this->get('/report-control-sheet?supplier_id=' . $id)->assertOk()->viewData('report');
@@ -37,15 +37,20 @@ class ControlSheetTest extends TestCase
         $this->assertCount(1, $r['rows']);
         $x = $r['rows'][0];
         $this->assertSame('Chili Garlic Oil', $x['commodity']);
-        $this->assertEquals([24, 10, 1800, 0], [$x['delivered'], $x['sold'], $x['sales'], $x['left']]);
-        $this->assertEquals(1800, $r['total_sales']);
+        $this->assertEquals(24, $x['delivered']);
+        $this->assertNull($x['sold']);
+        $this->assertNull($x['sales']);
+        $this->assertNull($x['left']);
+        $this->assertEquals(0, $r['total_sales']);
     }
 
     public function test_left_before_all_pull_outs_and_print_excel()
     {
         $id = Supplier::where('name', 'Other Sup')->first()->id;
         $r = $this->get('/report-control-sheet?supplier_id=' . $id)->viewData('report');
-        $this->assertEquals([5, 0, 5], [$r['rows'][0]['delivered'], $r['rows'][0]['sold'], $r['rows'][0]['left']]);
+        $this->assertEquals(5, $r['rows'][0]['delivered']);
+        $this->assertNull($r['rows'][0]['sold']);
+        $this->assertNull($r['rows'][0]['left']);
 
         $mp = Supplier::where('name', 'MP Enterprise')->first()->id;
         $this->get('/report-control-sheet-print?supplier_id=' . $mp)->assertOk()

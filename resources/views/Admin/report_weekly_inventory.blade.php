@@ -10,6 +10,7 @@
 <div class="card mb-4">
     <div class="card-header"><i class="fas fa-calendar-week mr-1"></i> Weekly Inventory</div>
     <div class="card-body">
+        <p class="small text-muted">Supplier names are recorded references only. Unverified opening stocks remain unidentified, even after new deliveries.</p>
 
         <form method="GET" action="{{ route('report.weekly') }}" class="form-inline mb-3">
             <label class="mr-2">Month</label>

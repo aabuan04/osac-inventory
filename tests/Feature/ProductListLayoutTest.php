@@ -14,7 +14,7 @@ class ProductListLayoutTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['is_admin' => true]));
         $this->post('/system-settings', ['start_date' => '2026-12-14']);
-        $this->post('/opening-stock', ['rows' => [['name' => 'Rice', 'unit' => 'kg', 'quantity' => 5]]])->assertSessionHasNoErrors();
+        $this->post('/opening-stock', ['rows' => [['name' => 'Rice', 'unit' => 'kg', 'quantity' => 5, 'unit_price' => 50]]])->assertSessionHasNoErrors();
 
         $this->get('/all-product')->assertOk()->assertSee('class="text-nowrap actions-cell"', false)->assertSee('Delete');
     }
