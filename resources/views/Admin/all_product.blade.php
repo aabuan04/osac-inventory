@@ -39,6 +39,7 @@
 
             <select name="category" class="form-control mr-2 mb-2">
                 <option value="">All categories</option>
+
                 @foreach ($categories as $c)
                     <option value="{{ $c }}"
                         {{ $category === $c ? 'selected' : '' }}>
@@ -49,12 +50,15 @@
 
             <select name="stock" class="form-control mr-2 mb-2">
                 <option value="">All stock levels</option>
+
                 <option value="low" {{ $stock === 'low' ? 'selected' : '' }}>
                     Low stock
                 </option>
+
                 <option value="negative" {{ $stock === 'negative' ? 'selected' : '' }}>
                     Negative stock
                 </option>
+
                 <option value="out" {{ $stock === 'out' ? 'selected' : '' }}>
                     Out of stock (0)
                 </option>
@@ -69,11 +73,13 @@
                     Clear
                 </a>
             @endif
+
         </form>
 
         {{-- Product inventory table --}}
         <div class="table-responsive">
             <table class="table table-bordered" width="100%" cellspacing="0">
+
                 <thead>
                     <tr>
                         <th class="text-nowrap">Code</th>
@@ -89,8 +95,11 @@
                 </thead>
 
                 <tbody>
+
                     @forelse ($products as $row)
+
                         <tr>
+
                             <td class="text-nowrap">
                                 {{ $row->product_code }}
                             </td>
@@ -100,17 +109,24 @@
                             </td>
 
                             <td>{{ $row->category }}</td>
+
                             <td>{{ $row->unit }}</td>
 
                             {{-- Current stock --}}
                             @if ($row->stock < 0)
+
                                 <td class="text-danger">
                                     <strong>{{ round((float) $row->stock, 2) }}</strong>
                                 </td>
+
                             @elseif ($row->stock > 0)
+
                                 <td>{{ round((float) $row->stock, 2) }}</td>
+
                             @else
+
                                 <td>Out of Stock</td>
+
                             @endif
 
                             <td class="text-nowrap">
@@ -123,38 +139,45 @@
 
                             {{-- Supplier --}}
                             <td>
+
                                 @if ($row->supplier)
+
                                     {{ $row->supplier->name }}
 
                                     @if ($row->supplier->trashed())
+
                                         <small class="text-muted d-block">
                                             Archived
                                         </small>
+
                                     @endif
+
                                 @else
+
                                     <span class="text-muted">
                                         Not yet identified
                                     </span>
-@foreach ($row->recorded_suppliers as $recordedSupplier)
-    <small class="text-muted d-block">
-        Recorded delivery: {{ $recordedSupplier->name }}
-    </small>
-@endforeach
+
+                                    @foreach ($row->recorded_suppliers as $recordedSupplier)
+
+                                        <small class="text-muted d-block">
+                                            Recorded delivery: {{ $recordedSupplier->name }}
+                                        </small>
+
+                                    @endforeach
+
                                 @endif
+
                             </td>
 
                             {{-- Actions --}}
                             <td class="text-nowrap actions-cell">
+
                                 <div class="table-actions table-actions-nowrap">
 
                                     <a href="{{ route('product.edit', $row->id) }}"
                                        class="btn btn-sm btn-info">
                                         Edit
-                                    </a>
-
-                                    <a href="{{ route('receiving.create') }}"
-                                       class="btn btn-sm btn-success">
-                                        Receive
                                     </a>
 
                                     <a href="{{ route('stock.adjust', ['product' => $row->id]) }}"
@@ -177,6 +200,7 @@
                                           data-action-field="reason"
                                           data-action-maxlength="200"
                                           data-action-confirm="Delete product">
+
                                         @csrf
 
                                         <input type="hidden" name="reason">
@@ -185,24 +209,33 @@
                                                 class="btn btn-sm btn-danger">
                                             Delete
                                         </button>
+
                                     </form>
 
                                 </div>
+
                             </td>
+
                         </tr>
+
                     @empty
+
                         <tr>
                             <td colspan="9" class="text-center text-muted py-4">
                                 No products found.
                             </td>
                         </tr>
+
                     @endforelse
+
                 </tbody>
+
             </table>
         </div>
 
         {{-- Pagination --}}
         <div class="d-flex justify-content-between align-items-center flex-wrap">
+
             <div class="small text-muted">
                 Showing {{ $products->firstItem() ?: 0 }}
                 to {{ $products->lastItem() ?: 0 }}
@@ -210,6 +243,7 @@
             </div>
 
             {{ $products->links('pagination::bootstrap-4') }}
+
         </div>
 
     </div>
