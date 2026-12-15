@@ -43,6 +43,7 @@ Route::get('/', function () {
 
 Route::middleware(['auth'])->group(function () {
     // CSM
+    Route::get('/csm-summary', [CsmResponseController::class, 'summary'])->name('csm.summary');
     Route::get('/csm-responses', [CsmResponseController::class, 'index'])->name('csm.index');
     Route::get('/csm-responses/create', [CsmResponseController::class, 'create'])->name('csm.create');
     Route::post('/csm-responses', [CsmResponseController::class, 'store'])->name('csm.store');

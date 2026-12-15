@@ -29,7 +29,8 @@
             ['advance.index', 'Cash Advances', 'fa-hand-holding-usd'],
         ],
         'CSM' => [
-            ['csm.index', 'Client Satisfaction Measurement (CSM)', 'fa-clipboard-list'],
+            ['csm.summary', 'Summary', 'fa-chart-bar'],
+            ['csm.index', 'Response', 'fa-clipboard-list'],
         ],
         'Reports' => [
             ['report.daily', 'Daily Cash Report', 'fa-money-bill-wave'],
@@ -118,6 +119,15 @@
         'advance.index' => [
             'advance.index',
             'advance.show',
+        ],
+        'csm.index' => [
+            'csm.index',
+            'csm.create',
+            'csm.store',
+            'csm.show',
+            'csm.edit',
+            'csm.update',
+            'csm.print',
         ],
     ];
 @endphp

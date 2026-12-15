@@ -38,28 +38,20 @@ class CsmResponseController extends Controller
 
     public function index(Request $request)
     {
-        $filters = $request->validate([
-            'from' => 'nullable|date_format:Y-m-d',
-            'to' => 'nullable|date_format:Y-m-d',
-        ]);
-        $from = $filters['from'] ?? null;
-        $to = $filters['to'] ?? null;
+        $filters = $this->dateRange($request);
+        $responses = $this->filteredResponses($filters)
+            ->with('receiving.supplier', 'submitter')
+            ->latest()
+            ->paginate(25)
+            ->appends($filters);
 
-        if ($from && $to && $to < $from) {
-            throw ValidationException::withMessages([
-                'to' => 'The end date must be on or after the start date.',
-            ]);
-        }
+        return view('Admin.csm_index', compact('responses') + $filters);
+    }
 
-        $query = CsmResponse::query();
-        if ($from) {
-            $query->whereDate('created_at', '>=', $from);
-        }
-        if ($to) {
-            $query->whereDate('created_at', '<=', $to);
-        }
-
-        $summaryResponses = (clone $query)->get([
+    public function summary(Request $request)
+    {
+        $filters = $this->dateRange($request);
+        $summaryResponses = $this->filteredResponses($filters)->get([
             'beneficiary_categories',
             'client_type',
             'client_flags',
@@ -76,12 +68,7 @@ class CsmResponseController extends Controller
         ]);
         $summary = $this->summarize($summaryResponses);
 
-        $responses = (clone $query)->with('receiving.supplier', 'submitter')
-            ->latest()
-            ->paginate(25)
-            ->appends($filters);
-
-        return view('Admin.csm_index', compact('responses', 'summary', 'from', 'to'));
+        return view('Admin.csm_summary', compact('summary') + $filters);
     }
 
     public function create()
@@ -261,6 +248,35 @@ class CsmResponseController extends Controller
             ->orderByDesc('received_date')
             ->orderByDesc('id')
             ->get();
+    }
+
+    private function dateRange(Request $request)
+    {
+        $filters = $request->validate([
+            'from' => 'nullable|date_format:Y-m-d',
+            'to' => 'nullable|date_format:Y-m-d',
+        ]);
+        $from = $filters['from'] ?? null;
+        $to = $filters['to'] ?? null;
+
+        if ($from && $to && $to < $from) {
+            throw ValidationException::withMessages([
+                'to' => 'The end date must be on or after the start date.',
+            ]);
+        }
+
+        return compact('from', 'to');
+    }
+
+    private function filteredResponses(array $filters)
+    {
+        return CsmResponse::query()
+            ->when($filters['from'], function ($query, $from) {
+                $query->whereDate('created_at', '>=', $from);
+            })
+            ->when($filters['to'], function ($query, $to) {
+                $query->whereDate('created_at', '<=', $to);
+            });
     }
 
     private function summarize($responses)

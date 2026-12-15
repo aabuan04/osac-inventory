@@ -16,6 +16,7 @@ class CsmResponseTest extends TestCase
     public function test_guest_cannot_access_csm_responses()
     {
         $this->get(route('csm.index'))->assertRedirect(route('login'));
+        $this->get(route('csm.summary'))->assertRedirect(route('login'));
         $this->get(route('csm.create'))->assertRedirect(route('login'));
     }
 
@@ -94,10 +95,18 @@ class CsmResponseTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->get(route('csm.index'))
             ->assertOk()
-            ->assertSee('Client Satisfaction Responses')
+            ->assertSee('CSM Responses')
+            ->assertSee('View Summary')
+            ->assertDontSee('Beneficiary categories')
+            ->assertSee(route('csm.summary'), false)
+            ->assertSee('Training');
+
+        $this->get(route('csm.summary'))
+            ->assertOk()
             ->assertSee('CSM Summary')
             ->assertSee('Print summary')
-            ->assertSee('Training');
+            ->assertDontSee('Date Recorded')
+            ->assertDontSee('Client Satisfaction Responses');
 
         $this->actingAs(User::factory()->create())
             ->get(route('csm.show', $response->id))
@@ -106,7 +115,7 @@ class CsmResponseTest extends TestCase
             ->assertSee('Print exact form');
     }
 
-    public function test_csm_index_summarizes_responses_and_filters_by_recorded_date()
+    public function test_csm_summary_summarizes_responses_and_filters_by_recorded_date()
     {
         CsmResponse::create([
             'client_type' => 'Citizen',
@@ -131,11 +140,12 @@ class CsmResponseTest extends TestCase
 
         $staff = User::factory()->create();
         $filtered = $this->actingAs($staff)
-            ->get(route('csm.index', ['from' => '2026-01-01', 'to' => '2026-01-31']))
+            ->get(route('csm.summary', ['from' => '2026-01-01', 'to' => '2026-01-31']))
             ->assertOk()
             ->assertSee('CSM Summary')
             ->assertSee('Print summary')
-            ->assertSee('csm-response-list no-print', false);
+            ->assertDontSee('Date Recorded')
+            ->assertDontSee('Client Satisfaction Responses');
 
         $summary = $filtered->viewData('summary');
         $this->assertSame(1, $summary['totalResponses']);
@@ -146,11 +156,11 @@ class CsmResponseTest extends TestCase
         $this->assertSame(4.0, $summary['overallRatingAverage']);
         $this->assertSame(5.0, $summary['sqdAverages'][0]['average']);
 
-        $allResponses = $this->get(route('csm.index'))->assertOk()->viewData('summary');
+        $allResponses = $this->get(route('csm.summary'))->assertOk()->viewData('summary');
         $this->assertSame(2, $allResponses['totalResponses']);
         $this->assertSame(3.0, $allResponses['overallRatingAverage']);
 
-        $this->get(route('csm.index', ['from' => '2026-02-01', 'to' => '2026-01-01']))
+        $this->get(route('csm.summary', ['from' => '2026-02-01', 'to' => '2026-01-01']))
             ->assertSessionHasErrors('to');
     }
 
