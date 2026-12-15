@@ -25,6 +25,7 @@
             ['ledger.index', 'Customer Ledger', 'fa-address-book'],
         ],
         'Cash' => [
+            ['product-payment.index', 'Product Payment Form', 'fa-file-invoice-dollar'],
             ['expense.index', 'Expenses', 'fa-receipt'],
             ['advance.index', 'Cash Advances', 'fa-hand-holding-usd'],
         ],

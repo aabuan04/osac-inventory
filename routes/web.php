@@ -24,6 +24,8 @@ use App\Http\Controllers\AuditController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\SystemSettingsController;
 use App\Http\Controllers\OpeningStockController;
+use App\Http\Controllers\ProductPaymentController;
+use App\Http\Controllers\SupplierSettlementController;
 
 /*
 |--------------------------------------------------------------------------
@@ -42,16 +44,6 @@ Route::get('/', function () {
 */
 
 Route::middleware(['auth'])->group(function () {
-    // CSM
-    Route::get('/csm-summary', [CsmResponseController::class, 'summary'])->name('csm.summary');
-    Route::get('/csm-responses', [CsmResponseController::class, 'index'])->name('csm.index');
-    Route::get('/csm-responses/create', [CsmResponseController::class, 'create'])->name('csm.create');
-    Route::post('/csm-responses', [CsmResponseController::class, 'store'])->name('csm.store');
-    Route::get('/csm-responses/{id}/edit', [CsmResponseController::class, 'edit'])->name('csm.edit');
-    Route::put('/csm-responses/{id}', [CsmResponseController::class, 'update'])->name('csm.update');
-    Route::get('/csm-responses/{id}/print', [CsmResponseController::class, 'printForm'])->name('csm.print');
-    Route::get('/csm-responses/{id}', [CsmResponseController::class, 'show'])->name('csm.show');
-
 
     /*
     |--------------------------------------------------------------------------
@@ -59,11 +51,8 @@ Route::middleware(['auth'])->group(function () {
     |--------------------------------------------------------------------------
     */
 
-    Route::get(
-        '/dashboard',
-        [DashboardController::class, 'index']
-    )->name('dashboard');
-
+    Route::get('/dashboard', [DashboardController::class, 'index'])
+        ->name('dashboard');
 
     /*
     |--------------------------------------------------------------------------
@@ -71,31 +60,20 @@ Route::middleware(['auth'])->group(function () {
     |--------------------------------------------------------------------------
     */
 
-    Route::get(
-        '/all-product',
-        [ProductController::class, 'allProduct']
-    )->name('all.product');
+    Route::get('/all-product', [ProductController::class, 'allProduct'])
+        ->name('all.product');
 
-    Route::get(
-        '/product-edit/{id}',
-        [ProductController::class, 'editProduct']
-    )->name('product.edit');
+    Route::get('/product-edit/{id}', [ProductController::class, 'editProduct'])
+        ->name('product.edit');
 
-    Route::post(
-        '/product-update/{id}',
-        [ProductController::class, 'updateProduct']
-    )->name('product.update');
+    Route::post('/product-update/{id}', [ProductController::class, 'updateProduct'])
+        ->name('product.update');
 
-    Route::post(
-        '/product-delete/{id}',
-        [ProductController::class, 'deleteProduct']
-    )->name('product.delete');
+    Route::post('/product-delete/{id}', [ProductController::class, 'deleteProduct'])
+        ->name('product.delete');
 
-    Route::post(
-        '/product-opening-supplier/{id}',
-        [ProductController::class, 'assignOpeningSupplier']
-    )->name('product.opening-supplier');
-
+    Route::post('/product-opening-supplier/{id}', [ProductController::class, 'assignOpeningSupplier'])
+        ->name('product.opening-supplier');
 
     /*
     |--------------------------------------------------------------------------
@@ -103,21 +81,14 @@ Route::middleware(['auth'])->group(function () {
     |--------------------------------------------------------------------------
     */
 
-    Route::get(
-        '/stock-adjust',
-        [StockController::class, 'create']
-    )->name('stock.adjust');
+    Route::get('/stock-adjust', [StockController::class, 'create'])
+        ->name('stock.adjust');
 
-    Route::post(
-        '/stock-adjust',
-        [StockController::class, 'store']
-    )->name('stock.store');
+    Route::post('/stock-adjust', [StockController::class, 'store'])
+        ->name('stock.store');
 
-    Route::get(
-        '/stock-history/{id}',
-        [StockController::class, 'history']
-    )->name('stock.history');
-
+    Route::get('/stock-history/{id}', [StockController::class, 'history'])
+        ->name('stock.history');
 
     /*
     |--------------------------------------------------------------------------
@@ -125,16 +96,11 @@ Route::middleware(['auth'])->group(function () {
     |--------------------------------------------------------------------------
     */
 
-    Route::get(
-        '/pull-out',
-        [StockController::class, 'pullOut']
-    )->name('pullout.create');
+    Route::get('/pull-out', [StockController::class, 'pullOut'])
+        ->name('pullout.create');
 
-    Route::post(
-        '/pull-out',
-        [StockController::class, 'pullOutStore']
-    )->name('pullout.store');
-
+    Route::post('/pull-out', [StockController::class, 'pullOutStore'])
+        ->name('pullout.store');
 
     /*
     |--------------------------------------------------------------------------
@@ -142,16 +108,11 @@ Route::middleware(['auth'])->group(function () {
     |--------------------------------------------------------------------------
     */
 
-    Route::get(
-        '/opening-stock',
-        [OpeningStockController::class, 'create']
-    )->name('opening.create');
+    Route::get('/opening-stock', [OpeningStockController::class, 'create'])
+        ->name('opening.create');
 
-    Route::post(
-        '/opening-stock',
-        [OpeningStockController::class, 'store']
-    )->name('opening.store');
-
+    Route::post('/opening-stock', [OpeningStockController::class, 'store'])
+        ->name('opening.store');
 
     /*
     |--------------------------------------------------------------------------
@@ -159,41 +120,26 @@ Route::middleware(['auth'])->group(function () {
     |--------------------------------------------------------------------------
     */
 
-    Route::get(
-        '/receiving-list',
-        [ReceivingController::class, 'index']
-    )->name('receiving.index');
+    Route::get('/receiving-list', [ReceivingController::class, 'index'])
+        ->name('receiving.index');
 
-    Route::get(
-        '/receiving-new',
-        [ReceivingController::class, 'create']
-    )->name('receiving.create');
+    Route::get('/receiving-new', [ReceivingController::class, 'create'])
+        ->name('receiving.create');
 
-    Route::post(
-        '/receiving-save',
-        [ReceivingController::class, 'store']
-    )->name('receiving.store');
+    Route::post('/receiving-save', [ReceivingController::class, 'store'])
+        ->name('receiving.store');
 
-    Route::get(
-        '/receiving-view/{id}',
-        [ReceivingController::class, 'show']
-    )->name('receiving.show');
+    Route::get('/receiving-view/{id}', [ReceivingController::class, 'show'])
+        ->name('receiving.show');
 
-    Route::get(
-        '/receiving-edit/{id}',
-        [ReceivingController::class, 'edit']
-    )->name('receiving.edit');
+    Route::get('/receiving-edit/{id}', [ReceivingController::class, 'edit'])
+        ->name('receiving.edit');
 
-    Route::post(
-        '/receiving-update/{id}',
-        [ReceivingController::class, 'update']
-    )->name('receiving.update');
+    Route::post('/receiving-update/{id}', [ReceivingController::class, 'update'])
+        ->name('receiving.update');
 
-    Route::post(
-        '/receiving-void/{id}',
-        [ReceivingController::class, 'void']
-    )->name('receiving.void');
-
+    Route::post('/receiving-void/{id}', [ReceivingController::class, 'void'])
+        ->name('receiving.void');
 
     /*
     |--------------------------------------------------------------------------
@@ -201,36 +147,23 @@ Route::middleware(['auth'])->group(function () {
     |--------------------------------------------------------------------------
     */
 
-    Route::get(
-        '/supplier-directory',
-        [SupplierDirectoryController::class, 'index']
-    )->name('supplier.directory');
+    Route::get('/supplier-directory', [SupplierDirectoryController::class, 'index'])
+        ->name('supplier.directory');
 
-    Route::get(
-        '/supplier-new',
-        [SupplierDirectoryController::class, 'create']
-    )->name('supplier.create');
+    Route::get('/supplier-new', [SupplierDirectoryController::class, 'create'])
+        ->name('supplier.create');
 
-    Route::post(
-        '/supplier-save',
-        [SupplierDirectoryController::class, 'store']
-    )->name('supplier.store');
+    Route::post('/supplier-save', [SupplierDirectoryController::class, 'store'])
+        ->name('supplier.store');
 
-    Route::get(
-        '/supplier-edit/{id}',
-        [SupplierDirectoryController::class, 'edit']
-    )->name('supplier.edit');
+    Route::get('/supplier-edit/{id}', [SupplierDirectoryController::class, 'edit'])
+        ->name('supplier.edit');
 
-    Route::post(
-        '/supplier-update/{id}',
-        [SupplierDirectoryController::class, 'update']
-    )->name('supplier.update');
+    Route::post('/supplier-update/{id}', [SupplierDirectoryController::class, 'update'])
+        ->name('supplier.update');
 
-    Route::get(
-        '/supplier-view/{id}',
-        [SupplierController::class, 'show']
-    )->name('supplier.show');
-
+    Route::get('/supplier-view/{id}', [SupplierController::class, 'show'])
+        ->name('supplier.show');
 
     /*
     |--------------------------------------------------------------------------
@@ -238,36 +171,23 @@ Route::middleware(['auth'])->group(function () {
     |--------------------------------------------------------------------------
     */
 
-    Route::get(
-        '/supplier-records',
-        [PastDeliveryController::class, 'index']
-    )->name('past.index');
+    Route::get('/supplier-records', [PastDeliveryController::class, 'index'])
+        ->name('past.index');
 
-    Route::get(
-        '/supplier-record-new',
-        [PastDeliveryController::class, 'create']
-    )->name('past.create');
+    Route::get('/supplier-record-new', [PastDeliveryController::class, 'create'])
+        ->name('past.create');
 
-    Route::post(
-        '/supplier-record-save',
-        [PastDeliveryController::class, 'store']
-    )->name('past.store');
+    Route::post('/supplier-record-save', [PastDeliveryController::class, 'store'])
+        ->name('past.store');
 
-    Route::get(
-        '/supplier-record-edit/{id}',
-        [PastDeliveryController::class, 'edit']
-    )->name('past.edit');
+    Route::get('/supplier-record-edit/{id}', [PastDeliveryController::class, 'edit'])
+        ->name('past.edit');
 
-    Route::post(
-        '/supplier-record-update/{id}',
-        [PastDeliveryController::class, 'update']
-    )->name('past.update');
+    Route::post('/supplier-record-update/{id}', [PastDeliveryController::class, 'update'])
+        ->name('past.update');
 
-    Route::post(
-        '/supplier-record-void/{id}',
-        [PastDeliveryController::class, 'void']
-    )->name('past.void');
-
+    Route::post('/supplier-record-void/{id}', [PastDeliveryController::class, 'void'])
+        ->name('past.void');
 
     /*
     |--------------------------------------------------------------------------
@@ -275,41 +195,26 @@ Route::middleware(['auth'])->group(function () {
     |--------------------------------------------------------------------------
     */
 
-    Route::get(
-        '/sale-list',
-        [SaleController::class, 'index']
-    )->name('sale.index');
+    Route::get('/sale-list', [SaleController::class, 'index'])
+        ->name('sale.index');
 
-    Route::get(
-        '/sale-new',
-        [SaleController::class, 'create']
-    )->name('sale.create');
+    Route::get('/sale-new', [SaleController::class, 'create'])
+        ->name('sale.create');
 
-    Route::post(
-        '/sale-save',
-        [SaleController::class, 'store']
-    )->name('sale.store');
+    Route::post('/sale-save', [SaleController::class, 'store'])
+        ->name('sale.store');
 
-    Route::get(
-        '/sale-view/{id}',
-        [SaleController::class, 'show']
-    )->name('sale.show');
+    Route::get('/sale-view/{id}', [SaleController::class, 'show'])
+        ->name('sale.show');
 
-    Route::get(
-        '/sale-edit/{id}',
-        [SaleController::class, 'edit']
-    )->name('sale.edit');
+    Route::get('/sale-edit/{id}', [SaleController::class, 'edit'])
+        ->name('sale.edit');
 
-    Route::post(
-        '/sale-update/{id}',
-        [SaleController::class, 'update']
-    )->name('sale.update');
+    Route::post('/sale-update/{id}', [SaleController::class, 'update'])
+        ->name('sale.update');
 
-    Route::post(
-        '/sale-void/{id}',
-        [SaleController::class, 'voidSale']
-    )->name('sale.void');
-
+    Route::post('/sale-void/{id}', [SaleController::class, 'voidSale'])
+        ->name('sale.void');
 
     /*
     |--------------------------------------------------------------------------
@@ -317,21 +222,14 @@ Route::middleware(['auth'])->group(function () {
     |--------------------------------------------------------------------------
     */
 
-    Route::get(
-        '/credit-unpaid',
-        [SaleController::class, 'unpaid']
-    )->name('credit.unpaid');
+    Route::get('/credit-unpaid', [SaleController::class, 'unpaid'])
+        ->name('credit.unpaid');
 
-    Route::post(
-        '/sale-payment/{id}',
-        [PaymentController::class, 'store']
-    )->name('sale.payment');
+    Route::post('/sale-payment/{id}', [PaymentController::class, 'store'])
+        ->name('sale.payment');
 
-    Route::post(
-        '/payment-void/{id}',
-        [PaymentController::class, 'void']
-    )->name('payment.void');
-
+    Route::post('/payment-void/{id}', [PaymentController::class, 'void'])
+        ->name('payment.void');
 
     /*
     |--------------------------------------------------------------------------
@@ -339,16 +237,81 @@ Route::middleware(['auth'])->group(function () {
     |--------------------------------------------------------------------------
     */
 
-    Route::get(
-        '/customers',
-        [LedgerController::class, 'index']
-    )->name('ledger.index');
+    Route::get('/customers', [LedgerController::class, 'index'])
+        ->name('ledger.index');
+
+    Route::get('/customer-ledger/{id}', [LedgerController::class, 'show'])
+        ->name('ledger.show');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Product Payment Form
+    |--------------------------------------------------------------------------
+    |
+    | Supplier payable registration, partial payments, full payments,
+    | payment history and payment corrections.
+    |
+    */
 
     Route::get(
-        '/customer-ledger/{id}',
-        [LedgerController::class, 'show']
-    )->name('ledger.show');
+        '/product-payment-form',
+        [ProductPaymentController::class, 'index']
+    )->name('product-payment.index');
 
+    Route::post(
+        '/product-payment-form/settlement',
+        [ProductPaymentController::class, 'createSettlement']
+    )->name('product-payment.settlement');
+
+    Route::post(
+        '/product-payment-form/{id}/pay',
+        [ProductPaymentController::class, 'pay']
+    )->name('product-payment.pay');
+
+    Route::post(
+        '/product-payment-form/payment/{id}/void',
+        [ProductPaymentController::class, 'voidPayment']
+    )->name('product-payment.void');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Supplier Settlement
+    |--------------------------------------------------------------------------
+    |
+    | Retained for Sales Form integration, supplier payment recording,
+    | settlement corrections and printable payment forms.
+    |
+    */
+
+    Route::get(
+        '/supplier-settlement/sale/{saleId}',
+        [SupplierSettlementController::class, 'index']
+    )->name('supplier-settlement.index');
+
+    Route::post(
+        '/supplier-settlement/sale/{saleId}',
+        [SupplierSettlementController::class, 'store']
+    )->name('supplier-settlement.store');
+
+    Route::post(
+        '/supplier-settlement/{id}/pay',
+        [SupplierSettlementController::class, 'pay']
+    )->name('supplier-settlement.pay');
+
+    Route::post(
+        '/supplier-settlement/payment/{id}/void',
+        [SupplierSettlementController::class, 'voidPayment']
+    )->name('supplier-settlement.payment-void');
+
+    Route::post(
+        '/supplier-settlement/{id}/void',
+        [SupplierSettlementController::class, 'voidSettlement']
+    )->name('supplier-settlement.void');
+
+    Route::get(
+        '/supplier-settlement/payment/{id}/print',
+        [SupplierSettlementController::class, 'printPayment']
+    )->name('supplier-settlement.print');
 
     /*
     |--------------------------------------------------------------------------
@@ -356,21 +319,14 @@ Route::middleware(['auth'])->group(function () {
     |--------------------------------------------------------------------------
     */
 
-    Route::get(
-        '/expenses',
-        [ExpenseController::class, 'index']
-    )->name('expense.index');
+    Route::get('/expenses', [ExpenseController::class, 'index'])
+        ->name('expense.index');
 
-    Route::post(
-        '/expense-save',
-        [ExpenseController::class, 'store']
-    )->name('expense.store');
+    Route::post('/expense-save', [ExpenseController::class, 'store'])
+        ->name('expense.store');
 
-    Route::post(
-        '/expense-void/{id}',
-        [ExpenseController::class, 'void']
-    )->name('expense.void');
-
+    Route::post('/expense-void/{id}', [ExpenseController::class, 'void'])
+        ->name('expense.void');
 
     /*
     |--------------------------------------------------------------------------
@@ -378,36 +334,23 @@ Route::middleware(['auth'])->group(function () {
     |--------------------------------------------------------------------------
     */
 
-    Route::get(
-        '/cash-advances',
-        [CashAdvanceController::class, 'index']
-    )->name('advance.index');
+    Route::get('/cash-advances', [CashAdvanceController::class, 'index'])
+        ->name('advance.index');
 
-    Route::post(
-        '/cash-advance-save',
-        [CashAdvanceController::class, 'store']
-    )->name('advance.store');
+    Route::post('/cash-advance-save', [CashAdvanceController::class, 'store'])
+        ->name('advance.store');
 
-    Route::get(
-        '/cash-advance/{id}',
-        [CashAdvanceController::class, 'show']
-    )->name('advance.show');
+    Route::get('/cash-advance/{id}', [CashAdvanceController::class, 'show'])
+        ->name('advance.show');
 
-    Route::post(
-        '/cash-advance-repay/{id}',
-        [CashAdvanceController::class, 'repay']
-    )->name('advance.repay');
+    Route::post('/cash-advance-repay/{id}', [CashAdvanceController::class, 'repay'])
+        ->name('advance.repay');
 
-    Route::post(
-        '/cash-advance-void/{id}',
-        [CashAdvanceController::class, 'void']
-    )->name('advance.void');
+    Route::post('/cash-advance-void/{id}', [CashAdvanceController::class, 'void'])
+        ->name('advance.void');
 
-    Route::post(
-        '/cash-repayment-void/{id}',
-        [CashAdvanceController::class, 'voidRepayment']
-    )->name('advance.repayment.void');
-
+    Route::post('/cash-repayment-void/{id}', [CashAdvanceController::class, 'voidRepayment'])
+        ->name('advance.repayment.void');
 
     /*
     |--------------------------------------------------------------------------
@@ -415,178 +358,147 @@ Route::middleware(['auth'])->group(function () {
     |--------------------------------------------------------------------------
     */
 
-    Route::post(
-        '/opening-cash',
-        [ReportController::class, 'setOpening']
-    )->name('cash.opening');
-
+    Route::post('/opening-cash', [ReportController::class, 'setOpening'])
+        ->name('cash.opening');
 
     /*
     |--------------------------------------------------------------------------
-    | REPORTS
+    | Client Satisfaction Measurement (CSM)
     |--------------------------------------------------------------------------
     */
 
+    Route::get('/csm-summary', [CsmResponseController::class, 'summary'])
+        ->name('csm.summary');
+
+    Route::get('/csm-responses', [CsmResponseController::class, 'index'])
+        ->name('csm.index');
+
+    Route::get('/csm-responses/create', [CsmResponseController::class, 'create'])
+        ->name('csm.create');
+
+    Route::post('/csm-responses', [CsmResponseController::class, 'store'])
+        ->name('csm.store');
+
+    Route::get('/csm-responses/{id}/edit', [CsmResponseController::class, 'edit'])
+        ->name('csm.edit');
+
+    Route::put('/csm-responses/{id}', [CsmResponseController::class, 'update'])
+        ->name('csm.update');
+
+    Route::get('/csm-responses/{id}/print', [CsmResponseController::class, 'printForm'])
+        ->name('csm.print');
+
+    Route::get('/csm-responses/{id}', [CsmResponseController::class, 'show'])
+        ->name('csm.show');
+
     /*
     |--------------------------------------------------------------------------
-    | 1. Daily Cash Report
+    | Reports - Daily Cash
     |--------------------------------------------------------------------------
     */
 
-    Route::get(
-        '/report-daily',
-        [ReportController::class, 'dailyCash']
-    )->name('report.daily');
-
+    Route::get('/report-daily', [ReportController::class, 'dailyCash'])
+        ->name('report.daily');
 
     /*
     |--------------------------------------------------------------------------
-    | 2. Sales and Cash Report
+    | Reports - Sales and Cash Overview
     |--------------------------------------------------------------------------
     */
 
-    Route::get(
-        '/report-sales',
-        [ReportOverviewController::class, 'salesCash']
-    )->name('report.sales');
+    Route::get('/report-sales', [ReportOverviewController::class, 'salesCash'])
+        ->name('report.sales');
 
-    Route::get(
-        '/report-overview-excel',
-        [ReportOverviewController::class, 'export']
-    )->name('report.overview.excel');
-
+    Route::get('/report-overview-excel', [ReportOverviewController::class, 'export'])
+        ->name('report.overview.excel');
 
     /*
     |--------------------------------------------------------------------------
-    | Sales Analysis
+    | Reports - Sales Analysis
     |--------------------------------------------------------------------------
     */
 
-    Route::get(
-        '/report-sales-analysis',
-        [ReportController::class, 'salesAnalysis']
-    )->name('report.sales.analysis');
+    Route::get('/report-sales-analysis', [ReportController::class, 'salesAnalysis'])
+        ->name('report.sales.analysis');
 
+    Route::get('/report-sales-print', [ReportController::class, 'salesAnalysisPrint'])
+        ->name('report.sales.print');
+
+    Route::get('/report-sales-excel', [ReportController::class, 'salesAnalysisExcel'])
+        ->name('report.sales.excel');
 
     /*
     |--------------------------------------------------------------------------
-    | Existing Sales Analysis Print and Excel
+    | Reports - Monthly Cash
     |--------------------------------------------------------------------------
     */
 
-    Route::get(
-        '/report-sales-print',
-        [ReportController::class, 'salesAnalysisPrint']
-    )->name('report.sales.print');
+    Route::get('/report-monthly', [ReportController::class, 'monthly'])
+        ->name('report.monthly');
 
-    Route::get(
-        '/report-sales-excel',
-        [ReportController::class, 'salesAnalysisExcel']
-    )->name('report.sales.excel');
+    Route::get('/report-monthly-print', [ReportController::class, 'monthlyPrint'])
+        ->name('report.monthly.print');
 
+    Route::get('/report-monthly-excel', [ReportController::class, 'monthlyExcel'])
+        ->name('report.monthly.excel');
 
     /*
     |--------------------------------------------------------------------------
-    | Detailed Monthly Cash Report
+    | Reports - Official OSAC Monthly Sales
     |--------------------------------------------------------------------------
     */
 
-    Route::get(
-        '/report-monthly',
-        [ReportController::class, 'monthly']
-    )->name('report.monthly');
+    Route::get('/report-osac-sales', [ReportController::class, 'osacSales'])
+        ->name('report.osac');
 
-    Route::get(
-        '/report-monthly-print',
-        [ReportController::class, 'monthlyPrint']
-    )->name('report.monthly.print');
+    Route::get('/report-osac-sales-print', [ReportController::class, 'osacSalesPrint'])
+        ->name('report.osac.print');
 
-    Route::get(
-        '/report-monthly-excel',
-        [ReportController::class, 'monthlyExcel']
-    )->name('report.monthly.excel');
-
+    Route::get('/report-osac-sales-excel', [ReportController::class, 'osacSalesExcel'])
+        ->name('report.osac.excel');
 
     /*
     |--------------------------------------------------------------------------
-    | 3. Official OSAC Monthly Sales Report
+    | Reports - Inventory
     |--------------------------------------------------------------------------
     */
 
-    Route::get(
-        '/report-osac-sales',
-        [ReportController::class, 'osacSales']
-    )->name('report.osac');
-
-    Route::get(
-        '/report-osac-sales-print',
-        [ReportController::class, 'osacSalesPrint']
-    )->name('report.osac.print');
-
-    Route::get(
-        '/report-osac-sales-excel',
-        [ReportController::class, 'osacSalesExcel']
-    )->name('report.osac.excel');
-
+    Route::get('/report-inventory', [ReportController::class, 'inventory'])
+        ->name('report.inventory');
 
     /*
     |--------------------------------------------------------------------------
-    | 4. Inventory Report
+    | Reports - Weekly Inventory
     |--------------------------------------------------------------------------
     */
 
-    Route::get(
-        '/report-inventory',
-        [ReportController::class, 'inventory']
-    )->name('report.inventory');
+    Route::get('/report-weekly-inventory', [ReportController::class, 'weeklyInventory'])
+        ->name('report.weekly');
 
+    Route::get('/report-weekly-inventory-print', [ReportController::class, 'weeklyInventoryPrint'])
+        ->name('report.weekly.print');
+
+    Route::get('/report-weekly-inventory-excel', [ReportController::class, 'weeklyInventoryExcel'])
+        ->name('report.weekly.excel');
 
     /*
     |--------------------------------------------------------------------------
-    | 5. Weekly Inventory
+    | Reports - Inventory Control Sheet
     |--------------------------------------------------------------------------
     */
 
-    Route::get(
-        '/report-weekly-inventory',
-        [ReportController::class, 'weeklyInventory']
-    )->name('report.weekly');
+    Route::get('/report-control-sheet', [ReportController::class, 'controlSheet'])
+        ->name('report.control');
 
-    Route::get(
-        '/report-weekly-inventory-print',
-        [ReportController::class, 'weeklyInventoryPrint']
-    )->name('report.weekly.print');
+    Route::get('/report-control-sheet-print', [ReportController::class, 'controlSheetPrint'])
+        ->name('report.control.print');
 
-    Route::get(
-        '/report-weekly-inventory-excel',
-        [ReportController::class, 'weeklyInventoryExcel']
-    )->name('report.weekly.excel');
-
+    Route::get('/report-control-sheet-excel', [ReportController::class, 'controlSheetExcel'])
+        ->name('report.control.excel');
 
     /*
     |--------------------------------------------------------------------------
-    | 6. Inventory Control Sheet
-    |--------------------------------------------------------------------------
-    */
-
-    Route::get(
-        '/report-control-sheet',
-        [ReportController::class, 'controlSheet']
-    )->name('report.control');
-
-    Route::get(
-        '/report-control-sheet-print',
-        [ReportController::class, 'controlSheetPrint']
-    )->name('report.control.print');
-
-    Route::get(
-        '/report-control-sheet-excel',
-        [ReportController::class, 'controlSheetExcel']
-    )->name('report.control.excel');
-
-
-    /*
-    | Administration
+    | Administration - Admin Only
     |--------------------------------------------------------------------------
     */
 
@@ -600,31 +512,20 @@ Route::middleware(['auth'])->group(function () {
         |--------------------------------------------------------------------------
         */
 
-        Route::get(
-            '/staff',
-            [StaffController::class, 'index']
-        )->name('staff.index');
+        Route::get('/staff', [StaffController::class, 'index'])
+            ->name('staff.index');
 
-        Route::post(
-            '/staff-save',
-            [StaffController::class, 'store']
-        )->name('staff.store');
+        Route::post('/staff-save', [StaffController::class, 'store'])
+            ->name('staff.store');
 
-        Route::post(
-            '/staff-password/{id}',
-            [StaffController::class, 'resetPassword']
-        )->name('staff.password');
+        Route::post('/staff-password/{id}', [StaffController::class, 'resetPassword'])
+            ->name('staff.password');
 
-        Route::post(
-            '/staff-admin/{id}',
-            [StaffController::class, 'toggleAdmin']
-        )->name('staff.admin');
+        Route::post('/staff-admin/{id}', [StaffController::class, 'toggleAdmin'])
+            ->name('staff.admin');
 
-        Route::post(
-            '/staff-delete/{id}',
-            [StaffController::class, 'destroy']
-        )->name('staff.delete');
-
+        Route::post('/staff-delete/{id}', [StaffController::class, 'destroy'])
+            ->name('staff.delete');
 
         /*
         |--------------------------------------------------------------------------
@@ -632,16 +533,11 @@ Route::middleware(['auth'])->group(function () {
         |--------------------------------------------------------------------------
         */
 
-        Route::get(
-            '/system-settings',
-            [SystemSettingsController::class, 'index']
-        )->name('settings.index');
+        Route::get('/system-settings', [SystemSettingsController::class, 'index'])
+            ->name('settings.index');
 
-        Route::post(
-            '/system-settings',
-            [SystemSettingsController::class, 'save']
-        )->name('settings.save');
-
+        Route::post('/system-settings', [SystemSettingsController::class, 'save'])
+            ->name('settings.save');
 
         /*
         |--------------------------------------------------------------------------
@@ -649,11 +545,8 @@ Route::middleware(['auth'])->group(function () {
         |--------------------------------------------------------------------------
         */
 
-        Route::get(
-            '/activity-log',
-            [AuditController::class, 'index']
-        )->name('audit.index');
-
+        Route::get('/activity-log', [AuditController::class, 'index'])
+            ->name('audit.index');
 
         /*
         |--------------------------------------------------------------------------
@@ -661,28 +554,26 @@ Route::middleware(['auth'])->group(function () {
         |--------------------------------------------------------------------------
         */
 
-        Route::get(
-            '/backup',
-            [BackupController::class, 'index']
-        )->name('backup.index');
+        Route::get('/backup', [BackupController::class, 'index'])
+            ->name('backup.index');
 
-        Route::post(
-            '/backup-run',
-            [BackupController::class, 'run']
-        )->name('backup.run');
+        Route::post('/backup-run', [BackupController::class, 'run'])
+            ->name('backup.run');
 
-        Route::post(
-            '/backup-download-now',
-            [BackupController::class, 'downloadNow']
-        )->name('backup.now');
+        Route::post('/backup-download-now', [BackupController::class, 'downloadNow'])
+            ->name('backup.now');
 
-        Route::get(
-            '/backup-file/{name}',
-            [BackupController::class, 'download']
-        )->name('backup.file');
+        Route::get('/backup-file/{name}', [BackupController::class, 'download'])
+            ->name('backup.file');
 
     });
 
 });
+
+/*
+|--------------------------------------------------------------------------
+| Authentication Routes
+|--------------------------------------------------------------------------
+*/
 
 require __DIR__.'/auth.php';

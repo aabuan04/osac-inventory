@@ -10,12 +10,42 @@
 @include('Admin.partials.paper_style')
 
 <div class="no-print mb-3">
-    <button class="btn btn-success" onclick="window.print()">Print</button>
-    <a href="{{ route('sale.create') }}" class="btn btn-outline-success">+ New Sale</a>
+
+    <button class="btn btn-success"
+            onclick="window.print()">
+
+        Print
+
+    </button>
+
+    <a href="{{ route('sale.create') }}"
+       class="btn btn-outline-success">
+
+        + New Sale
+
+    </a>
+
     @if ($sale->status != 'void')
-        <a href="{{ route('sale.edit', $sale->id) }}" class="btn btn-info">Edit Sale</a>
+
+        <a href="{{ route('sale.edit', $sale->id) }}"
+           class="btn btn-info">
+
+            Edit Sale
+
+        </a>
+
     @endif
-</div>
+
+    <a href="{{ route('supplier-settlement.index', $sale->id) }}"
+       class="btn btn-outline-success">
+
+        <i class="fas fa-hand-holding-usd mr-1"></i>
+
+        Supplier Payment
+
+    </a>
+
+</div>s
 
 <div class="text-muted small mb-3 no-print">
     Paper Ref: <b>{{ $sale->paper_ref ?: '-' }}</b> &middot; Encoded by: {{ $encoder }}

@@ -10,6 +10,8 @@ use App\Services\MonthlyReportService;
 use App\Services\OsacSalesReportService;
 use App\Services\WeeklyInventoryService;
 use App\Services\ControlSheetService;
+use App\Services\SupplierStatementService;
+use App\Services\PayableService;
 use App\Models\Supplier;
 use App\Services\XlsxWriter;
 use App\Services\SalesAnalysisService;
@@ -23,6 +25,7 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SalePayment;
 use App\Models\SaleItem;
+use App\Models\ReceivingItem;
 use App\Models\StockMovement;
 
 class ReportController extends Controller
@@ -102,7 +105,7 @@ class ReportController extends Controller
         list($from, $to, $group) = $this->analysisInput($request);
         $data = $service->build($from, $to, $group);
 
-        return view('Admin.report_sales_analysis', $data + compact('from', 'to', 'group'));
+        return view('Admin.report_sales', $data + compact('from', 'to', 'group'));
     }
 
     // Plain page (no menu, no buttons in the table) for printing
@@ -124,9 +127,9 @@ class ReportController extends Controller
         $rows = [[['v' => 'Sales by ' . $group . ': ' . $from . ' to ' . $to, 'style' => 'title']], []];
 
         if ($group === 'product') {
-            $rows[] = $h(['Product', 'Unit', 'Category', 'Qty sold', 'Sales', 'Cost', 'Margin', 'Margin %', 'Stock', 'Last sale', 'Movement']);
+            $rows[] = $h(['Product', 'Unit', 'Category', 'Supplier', 'Qty sold', 'Sales', 'Cost', 'Margin', 'Margin %', 'Stock', 'Last sale', 'Movement']);
             foreach ($data['rows'] as $r) {
-                $rows[] = [$r['name'], $r['unit'], $r['category'], (float) $r['qty'], $m($r['amount']), $m($r['cost']), $m($r['margin']),
+                $rows[] = [$r['name'], $r['unit'], $r['category'], $r['supplier'], (float) $r['qty'], $m($r['amount']), $m($r['cost']), $m($r['margin']),
                     $r['margin_pct'] === null ? '' : (float) $r['margin_pct'], (float) $r['stock'], $r['last_sale'], $r['movement']];
             }
         } else {
@@ -139,11 +142,11 @@ class ReportController extends Controller
         $t = $data['total'];
         $tb = function ($v) { return ['v' => (float) $v, 'style' => 'moneybold']; };
         $rows[] = $group === 'product'
-            ? [['v' => 'TOTAL', 'style' => 'bold'], null, null, null, $tb($t['amount']), $tb($t['cost']), $tb($t['margin'])]
+            ? [['v' => 'TOTAL', 'style' => 'bold'], null, null, null, null, $tb($t['amount']), $tb($t['cost']), $tb($t['margin'])]
             : [['v' => 'TOTAL', 'style' => 'bold'], null, $tb($t['amount']), $tb($t['cost']), $tb($t['margin'])];
 
         $path = tempnam(sys_get_temp_dir(), 'osac');
-        XlsxWriter::make('Sales by ' . $group, $rows, [34, 10, 18, 12, 14, 14, 14, 10, 10, 12, 10], $path);
+        XlsxWriter::make('Sales by ' . $group, $rows, [34, 10, 18, 22, 12, 14, 14, 14, 10, 10, 12, 10], $path);
 
         return response()->download($path, 'OSAC_Sales_by_' . $group . '_' . $from . '_' . $to . '.xlsx')->deleteFileAfterSend(true);
     }
@@ -158,7 +161,7 @@ class ReportController extends Controller
             list($from, $to) = [$to, $from];
         }
 
-        $group = in_array($request->input('group'), ['product', 'category']) ? $request->input('group') : 'product';
+        $group = in_array($request->input('group'), ['product', 'category', 'supplier']) ? $request->input('group') : 'product';
 
         return [$from, $to, $group];
     }
@@ -243,7 +246,6 @@ class ReportController extends Controller
         $rows = [
             [['v' => 'ONE STOP AGRIBUSINESS CENTER (OSAC)', 'style' => 'title']],
             [['v' => 'MONTHLY SALES REPORT - ' . strtoupper(date('F Y', strtotime($r['start']))), 'style' => 'bold']],
-            ['Enterprise Name is left blank because supplier source is not tracked per sale.'],
             [],
             array_map(function ($h) { return ['v' => $h, 'style' => 'bold']; }, OsacSalesReportService::COLUMNS),
         ];
@@ -333,25 +335,73 @@ class ReportController extends Controller
     }
 
     // Inventory Control Sheet of one supplier (FM-AMD-015)
-    public function controlSheet(Request $request, ControlSheetService $service)
+    // Supplier Statement: one row per product of a supplier (like the head's sketch)
+    public function statement(Request $request, SupplierStatementService $service, ControlSheetService $sheet, PayableService $payables)
     {
         $suppliers = Supplier::orderBy('name')->get();
         $supplierId = (int) $request->input('supplier_id');
-        $report = $supplierId ? $service->build($supplierId) : null;
+        $report = $supplierId ? $service->build($supplierId, $sheet, $payables) : null;
+
+        return view('Admin.report_supplier_statement', compact('suppliers', 'supplierId', 'report'));
+    }
+
+    public function statementPrint(Request $request, SupplierStatementService $service, ControlSheetService $sheet, PayableService $payables)
+    {
+        $report = $service->build((int) $request->input('supplier_id'), $sheet, $payables);
+
+        return view('Admin.report_supplier_statement_print', compact('report'));
+    }
+
+    public function statementExcel(Request $request, SupplierStatementService $service, ControlSheetService $sheet, PayableService $payables)
+    {
+        $r = $service->build((int) $request->input('supplier_id'), $sheet, $payables);
+        $sup = $r['supplier'];
+        $bold = function ($row) { return array_map(function ($h) { return ['v' => $h, 'style' => 'bold']; }, $row); };
+
+        $rows = [
+            [['v' => 'ONE STOP AGRIBUSINESS CENTER (OSAC)', 'style' => 'title']],
+            [['v' => 'SUPPLIER STATEMENT', 'style' => 'bold']],
+            ['Supplier name: ' . $sup->name],
+            ['Address: ' . $sup->address],
+            ['Date: ' . date('m/d/Y', strtotime($r['date']))],
+            [],
+            $bold(['Products / Description', 'Unit of measurement', 'Quantity (beginning inventory)', 'Unit price', 'Sales (PHP)', 'Sales (unit)', 'Ending quantity']),
+        ];
+
+        foreach ($r['rows'] as $x) {
+            $rows[] = [$x['product'], $x['unit'], (float) $x['quantity'], ['v' => (float) $x['price'], 'style' => 'money'],
+                ['v' => (float) $x['sales'], 'style' => 'money'], (float) $x['sold'], (float) $x['ending']];
+        }
+
+        $rows[] = [null, null, null, ['v' => 'TOTAL', 'style' => 'bold'], ['v' => (float) $r['total_sales'], 'style' => 'moneybold']];
+
+        $path = tempnam(sys_get_temp_dir(), 'osac');
+        XlsxWriter::make('Supplier Statement', $rows, [30, 18, 26, 12, 14, 14, 16], $path);
+
+        return response()->download($path, 'OSAC_Supplier_Statement_' . preg_replace('/[^A-Za-z0-9]+/', '_', $sup->name) . '.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    public function controlSheet(Request $request, ControlSheetService $service, PayableService $payables)
+    {
+        $suppliers = Supplier::orderBy('name')->get();
+        $supplierId = (int) $request->input('supplier_id');
+        $report = $supplierId ? $service->build($supplierId, $payables) : null;
 
         return view('Admin.report_control_sheet', compact('suppliers', 'supplierId', 'report'));
     }
 
-    public function controlSheetPrint(Request $request, ControlSheetService $service)
+    public function controlSheetPrint(Request $request, ControlSheetService $service, PayableService $payables)
     {
-        $report = $service->build((int) $request->input('supplier_id'));
+        $report = $service->build((int) $request->input('supplier_id'), $payables);
 
         return view('Admin.report_control_sheet_print', compact('report'));
     }
 
-    public function controlSheetExcel(Request $request, ControlSheetService $service)
+    public function controlSheetExcel(Request $request, ControlSheetService $service, PayableService $payables)
     {
-        $r = $service->build((int) $request->input('supplier_id'));
+        $r = $service->build((int) $request->input('supplier_id'), $payables);
         $sup = $r['supplier'];
         $bold = function ($row) { return array_map(function ($h) { return ['v' => $h, 'style' => 'bold']; }, $row); };
 
@@ -361,18 +411,17 @@ class ReportController extends Controller
             ['Name of Enterprise: ' . $sup->name],
             ['Address: ' . $sup->address],
             ['Contact Number: ' . $sup->contact_no],
-            ['Blank sales and balance cells mean not tracked per delivery. Historical amounts are retained.'],
             [],
             $bold(['Date', 'Commodity', 'Unit', 'Quantity delivered', 'Unit price', 'Sales (unit)', 'Sales (peso)', 'Quantity left', 'Date processed', 'Expiry date']),
         ];
 
         foreach ($r['rows'] as $x) {
-            $rows[] = [date('m/d/Y', strtotime($x['date'])), $x['commodity'] . ($x['history'] ? ' (history)' : ($x['opening'] ? ' (opening stock)' : '')), $x['unit'], (float) $x['delivered'],
-                $x['price'] === null ? null : ['v' => (float) $x['price'], 'style' => 'money'], $x['sold'] === null ? null : (float) $x['sold'], $x['sales'] === null ? null : ['v' => (float) $x['sales'], 'style' => 'money'],
-                $x['left'] === null ? null : (float) $x['left'], date('m/d/Y', strtotime($r['processed'])), ''];
+            $rows[] = [date('m/d/Y', strtotime($x['date'])), $x['commodity'] . ($x['history'] ? ' (history)' : ''), $x['unit'], (float) $x['delivered'],
+                ['v' => (float) $x['price'], 'style' => 'money'], (float) $x['sold'], ['v' => (float) $x['sales'], 'style' => 'money'],
+                (float) $x['left'], date('m/d/Y', strtotime($r['processed'])), ''];
         }
 
-        $rows[] = [null, null, null, null, null, ['v' => 'Recorded historical sales only', 'style' => 'bold'], ['v' => (float) $r['total_sales'], 'style' => 'moneybold']];
+        $rows[] = [null, null, null, null, null, ['v' => 'TOTAL', 'style' => 'bold'], ['v' => (float) $r['total_sales'], 'style' => 'moneybold']];
 
         $path = tempnam(sys_get_temp_dir(), 'osac');
         XlsxWriter::make('Control Sheet', $rows, [12, 30, 10, 18, 12, 12, 14, 14, 16, 14], $path);
@@ -441,9 +490,15 @@ class ReportController extends Controller
             ->get()->keyBy('pid');
 
         // Latest receiving per product
-        $sources = app(\App\Services\SupplierSourceService::class);
-        $latest = $sources->latestReceivings($to);
-        $openingSources = $sources->openingSuppliers($to);
+        $latest = ReceivingItem::with('receiving.supplier')
+            ->whereHas('receiving', function ($q) {
+                $q->where('status', 'active');
+            })
+            ->get()
+            ->sortBy(function ($i) {
+                return substr($i->receiving->received_date, 0, 10) . '-' . str_pad($i->receiving_id, 10, '0', STR_PAD_LEFT);
+            })
+            ->keyBy('product_id');
 
         $rows = [];
         $totalSales = 0;
@@ -476,13 +531,13 @@ class ReportController extends Controller
                 continue;
             }
 
-            $last = $latest->get($p->id, collect())->last();
+            $last = $latest->get($p->id);
             $amount = (float) optional($amounts->get($p->id))->amount;
 
             $rows[] = [
                 'name'      => $p->name,
                 'unit'      => $p->unit,
-                'supplier'  => $sources->label($p->id, $latest, $openingSources, ''),
+                'supplier'  => $last && $last->receiving && $last->receiving->supplier ? $last->receiving->supplier->name : '',
                 'last_date' => $last && $last->receiving ? $last->receiving->received_date : '',
                 'beginning' => $beginning,
                 'received'  => $received,

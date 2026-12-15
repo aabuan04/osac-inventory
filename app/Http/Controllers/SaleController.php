@@ -130,6 +130,15 @@ class SaleController extends Controller
         $message = DB::transaction(function () use ($request, $id, $stock) {
             $sale = Sale::lockForUpdate()->findOrFail($id);
 
+            if (\App\Models\SupplierSettlement::where('sale_id', $sale->id)
+                ->whereNull('voided_at')
+                ->exists()) {
+
+                throw ValidationException::withMessages([
+                    'sale' => 'This sale has an active supplier settlement. Resolve the settlement before editing the sale.',
+                ]);
+            }
+
             if ($sale->status === 'void') {
                 throw ValidationException::withMessages(['sale' => 'A voided sale cannot be edited.']);
             }
@@ -451,6 +460,15 @@ class SaleController extends Controller
 
         DB::transaction(function () use ($request, $id, $stock) {
             $sale = Sale::with('items')->lockForUpdate()->findOrFail($id);
+
+            if (\App\Models\SupplierSettlement::where('sale_id', $sale->id)
+                ->whereNull('voided_at')
+                ->exists()) {
+
+                throw ValidationException::withMessages([
+                    'void_reason' => 'Resolve the supplier settlement before voiding this sale.',
+                ]);
+            }
 
             // Do not void a sale twice
             if ($sale->status === 'void') {
