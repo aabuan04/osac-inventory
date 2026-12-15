@@ -140,9 +140,6 @@
         Recorded delivery: {{ $recordedSupplier->name }}
     </small>
 @endforeach
-                                <a href="{{ route('product.edit', $row->id) }}" class="btn btn-sm btn-outline-primary mt-1">
-                                    Assign supplier
-                                </a>
                                 @endif
                             </td>
 
