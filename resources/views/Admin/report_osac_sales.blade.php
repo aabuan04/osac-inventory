@@ -16,7 +16,12 @@
             <a class="btn btn-success mr-2" href="{{ route('report.osac.excel', ['month' => $month]) }}"><i class="fas fa-file-excel"></i> Export Excel</a>
             <a class="btn btn-danger" target="_blank" href="{{ route('report.osac.print', ['month' => $month]) }}"><i class="fas fa-file-pdf"></i> Print / Save as PDF</a>
         </form>
-        <p class="text-muted small">One row per product per day. Pull outs are listed with the reason in Remarks. Enterprise Name is left blank because supplier source is not tracked per sale. Cancelled (void) sales are not counted.</p>
+        <p class="text-muted small">
+            Enterprise Name is based on the registered enterprise
+            or association of the verified supplier.
+            Pull outs are listed with the reason in Remarks.
+            Voided sales are not counted.
+        </p>
 
         <h5 class="mb-3">Monthly Sales Report - {{ \Carbon\Carbon::parse($report['start'])->format('F Y') }}</h5>
 

@@ -757,52 +757,6 @@
 
     </div>
 
-    {{-- Detailed inventory reports --}}
-
-    <div class="card mb-4 no-print">
-
-        <div class="card-header">
-
-            <i class="fas fa-file-alt mr-1"></i>
-
-            Detailed Reports
-
-        </div>
-
-        <div class="card-body">
-
-            <p class="small text-muted">
-
-                Access the detailed and official inventory forms.
-
-            </p>
-
-            <div class="report-actions">
-
-                <a href="{{ route('report.weekly', ['month' => substr($to, 0, 7)]) }}"
-                   class="report-link">
-
-                    <i class="fas fa-calendar-week mr-1"></i>
-
-                    Weekly Inventory Breakdown
-
-                </a>
-
-                <a href="{{ route('report.control') }}"
-                   class="report-link">
-
-                    <i class="fas fa-clipboard-list mr-1"></i>
-
-                    Inventory Control Sheet
-
-                </a>
-
-            </div>
-
-        </div>
-
-    </div>
-
 </div>
 
 @endsection
