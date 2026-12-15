@@ -11,7 +11,6 @@
 
 <div class="no-print mb-3">
     <button class="btn btn-success" onclick="window.print()">Print</button>
-    <a href="{{ route('sale.index') }}" class="btn btn-secondary">Back</a>
     <a href="{{ route('sale.create') }}" class="btn btn-outline-success">+ New Sale</a>
     @if ($sale->status != 'void')
         <a href="{{ route('sale.edit', $sale->id) }}" class="btn btn-info">Edit Sale</a>

@@ -5,7 +5,6 @@
 
 <div class="no-print mb-3">
     <button class="btn btn-success" onclick="window.print()">Print</button>
-    <a href="{{ route('receiving.index') }}" class="btn btn-secondary">Back</a>
     <a href="{{ route('receiving.create') }}" class="btn btn-outline-success">+ New Receiving</a>
     @if ($receiving->status != 'void')
         <a href="{{ route('receiving.edit', $receiving->id) }}" class="btn btn-info">Edit Receiving</a>
