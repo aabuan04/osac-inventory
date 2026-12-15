@@ -15,18 +15,18 @@
     <input type="hidden" name="supplier_details_edit" value="{{ old('supplier_details_edit', 0) }}" data-supplier-edited>
     <div class="form-group">
         <label for="supplier-name">Name of Supplier</label>
-        <input type="text" id="supplier-name" name="supplier_name" list="supplier-name-list" class="form-control" autocomplete="off" maxlength="150" required data-supplier-name value="{{ old('supplier_name', $selectedSupplier['name'] ?? '') }}" placeholder="Type or select supplier name">
+        <input type="text" id="supplier-name" name="supplier_name" list="supplier-name-list" class="form-control" autocomplete="off" maxlength="150" aria-required="true" aria-describedby="supplier-name-status" data-supplier-name value="{{ old('supplier_name', $selectedSupplier['name'] ?? '') }}" placeholder="Type or select supplier name">
         <datalist id="supplier-name-list">
             @foreach ($supplierOptions as $s)
                 <option value="{{ $s['name'] }}" label="{{ $s['supplier_code'] }}"></option>
             @endforeach
         </datalist>
-        <small class="form-text text-muted" data-supplier-status aria-live="polite">Type a supplier name or select an existing supplier.</small>
+        <small id="supplier-name-status" class="form-text text-muted" data-supplier-status aria-live="polite">Type a supplier name or select an existing supplier.</small>
     </div>
     <div class="form-group" data-supplier-category-group>
         <label for="supplier-category">Supplier Category (new supplier)</label>
         <select name="supplier_type" id="supplier-category" class="form-control" data-supplier-category>
-            <option value="">Select category</option>
+            <option value="">Choose category</option>
             @foreach (\App\Models\Supplier::TYPES as $t)
                 <option value="{{ $t }}" {{ old('supplier_type') === $t ? 'selected' : '' }}>{{ $t }}</option>
             @endforeach

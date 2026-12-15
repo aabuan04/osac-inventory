@@ -76,7 +76,7 @@
                                 @endif
                             </td>
                             <td>{{ $s->created_by ? (optional($s->creator)->name ?: '(deleted account)') : '-' }}</td>
-                            <td><a href="{{ route('sale.show', $s->id) }}" class="btn btn-sm btn-info">View / Print</a></td>
+                            <td><a href="{{ route('sale.show', $s->id) }}" class="btn btn-sm btn-view"><i class="fas fa-eye mr-1" aria-hidden="true"></i>View / Print</a></td>
                         </tr>
                     @endforeach
                 </tbody>

@@ -32,7 +32,7 @@
                 </div>
             </div>
 
-            <p class="text-muted small mb-2">Leave the <b>Buyer</b> box blank to use the buyer from the row above (same sale). Choose a suggested unit or type your own. A blank unit price uses the product price. Credit needs a buyer name.</p>
+            <p class="text-muted small mb-2">Leave the <b>Buyer</b> box blank to use the buyer from the row above (same sale). Select a unit from the dropdown or choose <b>Other / custom</b> to enter one. A blank unit price uses the product price. Credit needs a buyer name.</p>
 
             <datalist id="buyerList">
                 @foreach ($buyers as $b)
@@ -54,7 +54,7 @@
                             <th style="min-width:130px">Office/Division</th>
                             <th style="min-width:200px">Item</th>
                             <th style="width:90px">Qty.</th>
-                            <th style="width:90px">Unit</th>
+                            <th style="width:125px">Unit</th>
                             <th style="width:110px">Unit price</th>
                             <th style="width:130px">Payment</th>
                             <th style="width:100px" class="text-right">Total</th>
@@ -68,7 +68,7 @@
                                 <td><input type="text" data-f="office_division" name="rows[{{ $i }}][office_division]" class="form-control" value="{{ $row['office_division'] ?? '' }}"></td>
                                 <td><input type="text" data-f="name" name="rows[{{ $i }}][name]" list="productList" class="form-control" autocomplete="off" value="{{ $row['name'] ?? '' }}"></td>
                                 <td><input type="number" step="0.01" min="0.01" data-f="quantity" name="rows[{{ $i }}][quantity]" class="form-control" value="{{ $row['quantity'] ?? '' }}"></td>
-                                <td><input type="text" list="unitList" autocomplete="off" data-f="unit" name="rows[{{ $i }}][unit]" class="form-control" value="{{ $row['unit'] ?? '' }}"></td>
+                                <td>@include('Admin.partials.unit_picker', ['unitName' => 'rows[' . $i . '][unit]', 'unitValue' => $row['unit'] ?? '', 'unitField' => 'unit'])</td>
                                 <td><input type="number" step="0.01" min="0" data-f="unit_price" name="rows[{{ $i }}][unit_price]" class="form-control" value="{{ $row['unit_price'] ?? '' }}"></td>
                                 <td>
                                     <select data-f="payment_mode" name="rows[{{ $i }}][payment_mode]" class="form-control">
@@ -146,10 +146,13 @@
     function addRow() {
         var row = body.rows[body.rows.length - 1].cloneNode(true);
         row.querySelectorAll('input').forEach(function (i) { i.value = ''; i.placeholder = ''; delete i.dataset.auto; });
-        row.querySelectorAll('select').forEach(function (s) { s.value = 'cash'; });
+        row.querySelectorAll('select').forEach(function (s) { s.value = s.hasAttribute('data-unit-select') ? '' : 'cash'; });
         row.querySelectorAll('[name]').forEach(function (el) { el.name = el.name.replace(/rows\[\d+\]/, 'rows[' + next + ']'); });
         row.querySelector('[data-total]').textContent = '';
         body.appendChild(row);
+        row.querySelectorAll('[data-unit-picker]').forEach(function (picker) {
+            picker.dispatchEvent(new CustomEvent('unit:reset', { bubbles: true }));
+        });
         next++;
     }
 
@@ -160,8 +163,16 @@
             var unit = f(row, 'unit'), price = f(row, 'unit_price');
             var qty = parseFloat(f(row, 'quantity').value);
 
-            if (unit.dataset.auto && !p) { unit.value = ''; delete unit.dataset.auto; }
-            if (p && p.unit && (unit.value === '' || unit.dataset.auto)) { unit.value = p.unit; unit.dataset.auto = '1'; }
+            if (unit.dataset.auto && !p) {
+                unit.value = '';
+                delete unit.dataset.auto;
+                unit.dispatchEvent(new CustomEvent('unit:sync', { bubbles: true }));
+            }
+            if (p && p.unit && (unit.value === '' || unit.dataset.auto)) {
+                unit.value = p.unit;
+                unit.dataset.auto = '1';
+                unit.dispatchEvent(new CustomEvent('unit:sync', { bubbles: true }));
+            }
 
             var amount = parseFloat(price.value);
             price.placeholder = p ? money(p.price) : '';
@@ -194,14 +205,20 @@
         if (f(last, 'name').value.trim() !== '' || f(last, 'buyer_name').value.trim() !== '') addRow();
     }
 
-    form.addEventListener('input', update);
+    form.addEventListener('input', function (event) {
+        if (event.target.dataset.f === 'unit') delete event.target.dataset.auto;
+        update();
+    });
     form.addEventListener('change', update);
     form.querySelector('[data-add]').addEventListener('click', addRow);
     body.addEventListener('click', function (e) {
         if (!e.target.hasAttribute('data-remove')) return;
         var row = e.target.closest('tr');
         row.querySelectorAll('input').forEach(function (i) { i.value = ''; });
-        row.querySelectorAll('select').forEach(function (s) { s.value = 'cash'; });
+        row.querySelectorAll('select').forEach(function (s) { s.value = s.hasAttribute('data-unit-select') ? '' : 'cash'; });
+        row.querySelectorAll('[data-unit-picker]').forEach(function (picker) {
+            picker.dispatchEvent(new CustomEvent('unit:reset', { bubbles: true }));
+        });
         update();
     });
     update();

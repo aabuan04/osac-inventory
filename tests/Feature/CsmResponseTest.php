@@ -96,6 +96,10 @@ class CsmResponseTest extends TestCase
             ->get(route('csm.index'))
             ->assertOk()
             ->assertSee('CSM Responses')
+            ->assertSee('Showing')
+            ->assertSee('1–1</strong>', false)
+            ->assertSee('<strong>1</strong> responses', false)
+            ->assertSee('btn-view')
             ->assertSee('View Summary')
             ->assertDontSee('Beneficiary categories')
             ->assertSee(route('csm.summary'), false)
@@ -103,8 +107,14 @@ class CsmResponseTest extends TestCase
 
         $this->get(route('csm.summary'))
             ->assertOk()
-            ->assertSee('CSM Summary')
+            ->assertSee('CLIENT SATISFACTION MEASUREMENT')
+            ->assertSee('Summary Report')
             ->assertSee('Print summary')
+            ->assertSee('Beneficiary categories')
+            ->assertSee('Client types')
+            ->assertSee('Client flags')
+            ->assertSee('Interventions')
+            ->assertSee('SQD average ratings')
             ->assertDontSee('Date Recorded')
             ->assertDontSee('Client Satisfaction Responses');
 
@@ -113,6 +123,17 @@ class CsmResponseTest extends TestCase
             ->assertOk()
             ->assertSee(route('csm.print', $response->id), false)
             ->assertSee('Print exact form');
+    }
+
+    public function test_empty_csm_response_list_shows_a_helpful_next_step()
+    {
+        $this->actingAs(User::factory()->create())
+            ->get(route('csm.index'))
+            ->assertOk()
+            ->assertSee('0 responses')
+            ->assertSee('No CSM responses yet.')
+            ->assertSee('Record Response')
+            ->assertSee(route('csm.create'), false);
     }
 
     public function test_csm_summary_summarizes_responses_and_filters_by_recorded_date()
@@ -142,8 +163,14 @@ class CsmResponseTest extends TestCase
         $filtered = $this->actingAs($staff)
             ->get(route('csm.summary', ['from' => '2026-01-01', 'to' => '2026-01-31']))
             ->assertOk()
-            ->assertSee('CSM Summary')
+            ->assertSee('CLIENT SATISFACTION MEASUREMENT')
+            ->assertSee('Summary Report')
             ->assertSee('Print summary')
+            ->assertSee('Beneficiary categories')
+            ->assertSee('Client types')
+            ->assertSee('Client flags')
+            ->assertSee('Interventions')
+            ->assertSee('SQD average ratings')
             ->assertDontSee('Date Recorded')
             ->assertDontSee('Client Satisfaction Responses');
 

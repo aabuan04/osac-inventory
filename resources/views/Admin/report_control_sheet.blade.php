@@ -13,7 +13,7 @@
         <form method="GET" action="{{ route('report.control') }}" class="form-inline mb-3">
             <label class="mr-2">Supplier</label>
             <select name="supplier_id" class="form-control mr-3" required>
-                <option value="">Select a supplier</option>
+                <option value="">Choose a supplier</option>
                 @foreach ($suppliers as $s)
                     <option value="{{ $s->id }}" {{ $supplierId == $s->id ? 'selected' : '' }}>{{ $s->name }}</option>
                 @endforeach

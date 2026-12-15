@@ -9,6 +9,7 @@
     <div class="card-body">
         @include('Admin.partials.messages')
         <p class="small text-muted">Type the line as written on the paper. This is history only: it does not add to stock and does not change money.</p>
+        @include('Admin.partials.unit_list')
 
         <form method="POST" action="{{ $r ? route('past.update', $r->id) : route('past.store') }}" style="max-width:820px">
             @csrf
@@ -19,7 +20,7 @@
             </div>
             <div class="form-row">
                 <div class="form-group col-md-8"><label>Commodity</label><input type="text" name="commodity" class="form-control" required maxlength="150" value="{{ $v('commodity', $r ? $r->commodity : '') }}"></div>
-                <div class="form-group col-md-4"><label>Unit</label><input type="text" name="unit" list="unitList" autocomplete="off" class="form-control" required value="{{ $v('unit', $r ? $r->unit : '') }}"></div>
+                <div class="form-group col-md-4"><label>Unit</label>@include('Admin.partials.unit_picker', ['unitName' => 'unit', 'unitValue' => $v('unit', $r ? $r->unit : ''), 'unitRequired' => true])</div>
             </div>
             <div class="form-row">
                 <div class="form-group col-md-3"><label>Quantity delivered</label><input type="number" step="0.01" min="0.01" name="delivered" class="form-control" required value="{{ $v('delivered', $r ? $r->delivered + 0 : '') }}"></div>
@@ -44,8 +45,7 @@
             @endunless
             <a href="{{ route('past.index') }}" class="btn btn-secondary">Cancel</a>
         </form>
-        <script src="{{ asset('js/supplier-picker.js') }}?v=5" defer></script>
-        @include('Admin.partials.unit_list')
+        <script src="{{ asset('js/supplier-picker.js') }}?v=6" defer></script>
     </div>
 </div>
 @endsection

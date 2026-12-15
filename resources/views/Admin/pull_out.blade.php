@@ -18,7 +18,7 @@
                 <div class="form-group col-md-6">
                     <label>Product</label>
                     <select name="product_id" class="form-control" required>
-                        <option value="">Select a product</option>
+                        <option value="">Choose a product</option>
                         @foreach ($products as $p)
                             <option value="{{ $p->id }}" {{ old('product_id', $selected) == $p->id ? 'selected' : '' }}>
                                 {{ $p->name }} (stock: {{ round((float) $p->stock, 2) }} {{ $p->unit }})

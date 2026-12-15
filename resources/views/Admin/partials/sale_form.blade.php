@@ -77,7 +77,7 @@
         @endforeach
     </datalist>
 
-    <p class="text-muted small mb-2">Press <b>Enter</b> to go to the next box and <b>Ctrl+Enter</b> to save. Choose a suggested unit or type your own. A blank unit price uses the product price.</p>
+    <p class="text-muted small mb-2">Press <b>Enter</b> to go to the next box and <b>Ctrl+Enter</b> to save. Select a unit from the dropdown or choose <b>Other / custom</b> to enter one. A blank unit price uses the product price.</p>
     <div class="alert alert-warning py-2 d-none" data-stock-warning></div>
 
     <div class="table-responsive">
@@ -97,7 +97,7 @@
                 @foreach ($rows as $i => $row)
                     <tr>
                         <td><input type="number" step="0.01" min="0.01" data-f="quantity" name="items[{{ $i }}][quantity]" class="form-control" value="{{ $row['quantity'] ?? '' }}"></td>
-                        <td><input type="text" list="unitList" autocomplete="off" data-f="unit" name="items[{{ $i }}][unit]" class="form-control" value="{{ $row['unit'] ?? '' }}"></td>
+                        <td>@include('Admin.partials.unit_picker', ['unitName' => 'items[' . $i . '][unit]', 'unitValue' => $row['unit'] ?? '', 'unitField' => 'unit'])</td>
                         <td><input type="text" data-f="name" name="items[{{ $i }}][name]" list="productList" class="form-control" autocomplete="off" value="{{ $row['name'] ?? '' }}"></td>
                         <td><input type="number" step="0.01" min="0" data-f="unit_price" name="items[{{ $i }}][unit_price]" class="form-control" value="{{ $row['unit_price'] ?? '' }}"></td>
                         <td class="text-right align-middle" data-total></td>

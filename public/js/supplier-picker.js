@@ -23,13 +23,22 @@
         status.textContent = text;
         status.className = 'form-text text-' + tone;
     }
+    function clearNameError() {
+        name.classList.remove('is-invalid');
+        name.removeAttribute('aria-invalid');
+    }
+    function showNameError(text) {
+        name.classList.add('is-invalid');
+        name.setAttribute('aria-invalid', 'true');
+        message(text, 'danger');
+    }
     function sync(initial) {
         var key = normalize(name.value);
         var previous = id.value;
         var matches = suppliers.filter(function (s) { return key && normalize(s.name) === key; });
         var match = matches.find(function (s) { return String(s.id) === previous; }) || (matches.length === 1 ? matches[0] : null);
-        name.setCustomValidity('');
         if (match) {
+            clearNameError();
             if (String(match.id) !== previous || (initial && edited.value !== '1')) {
                 details(match);
                 edited.value = '0';
@@ -47,16 +56,34 @@
         id.value = '';
         edited.value = '0';
         if (!key) {
+            clearNameError();
             showCategory(false);
             message('Type a supplier name or select an existing supplier.', 'muted');
         } else if (matches.length > 1) {
             showCategory(false);
-            name.setCustomValidity('Multiple suppliers have this name. Review them in Suppliers.');
-            message('Multiple suppliers have this name. Review them in Suppliers.', 'danger');
+            showNameError('Multiple suppliers have this name. Review them in Suppliers.');
         } else {
+            clearNameError();
             showCategory(true);
             message('New supplier. Fill in the details; the supplier is registered when you save.', 'muted');
         }
+    }
+    if (name.form) {
+        name.form.addEventListener('submit', function (event) {
+            var key = normalize(name.value);
+            var matches = suppliers.filter(function (s) { return key && normalize(s.name) === key; });
+            var error = !key
+                ? 'Please enter or select a supplier name.'
+                : (matches.length > 1 && !id.value ? 'Multiple suppliers have this name. Review them in Suppliers.' : '');
+            if (!error) {
+                clearNameError();
+                return;
+            }
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            showNameError(error);
+            name.focus();
+        }, true);
     }
     name.addEventListener('input', function () { sync(false); });
     name.addEventListener('change', function () { sync(false); });

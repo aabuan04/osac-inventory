@@ -56,7 +56,7 @@
         @endforeach
     </datalist>
 
-    <p class="text-muted small mb-2">Press <b>Enter</b> to go to the next box and <b>Ctrl+Enter</b> to save. Choose a suggested unit or type your own. New product names are added automatically. Selling Price is not on the paper and is optional.</p>
+    <p class="text-muted small mb-2">Press <b>Enter</b> to go to the next box and <b>Ctrl+Enter</b> to save. Select a unit from the dropdown or choose <b>Other / custom</b> to enter one. New product names are added automatically. Selling Price is not on the paper and is optional.</p>
 
     <div class="table-responsive">
         @include('Admin.partials.unit_list')
@@ -76,7 +76,7 @@
                 @foreach ($rows as $i => $row)
                     <tr>
                         <td><input type="number" step="0.01" min="0.01" data-f="quantity" name="items[{{ $i }}][quantity]" class="form-control" value="{{ $row['quantity'] ?? '' }}"></td>
-                        <td><input type="text" list="unitList" autocomplete="off" data-f="unit" name="items[{{ $i }}][unit]" class="form-control" value="{{ $row['unit'] ?? '' }}"></td>
+                        <td>@include('Admin.partials.unit_picker', ['unitName' => 'items[' . $i . '][unit]', 'unitValue' => $row['unit'] ?? '', 'unitField' => 'unit'])</td>
                         <td><input type="text" data-f="name" name="items[{{ $i }}][name]" list="productList" class="form-control" autocomplete="off" value="{{ $row['name'] ?? '' }}"></td>
                         <td><input type="number" step="0.01" min="0" data-f="unit_price" name="items[{{ $i }}][unit_price]" class="form-control" value="{{ $row['unit_price'] ?? '' }}"></td>
                         <td class="text-right align-middle" data-total></td>
@@ -119,6 +119,6 @@
         <a href="{{ $editing ? route('receiving.show', $receiving->id) : route('receiving.index') }}" class="btn btn-secondary">Cancel</a>
     </div>
 </form>
-<script src="{{ asset('js/supplier-picker.js') }}?v=5" defer></script>
+<script src="{{ asset('js/supplier-picker.js') }}?v=6" defer></script>
 
 <script type="application/json" id="encode-data">{!! json_encode(['products' => (object) $info, 'already' => (object) [], 'refs' => $refs], JSON_HEX_TAG) !!}</script>

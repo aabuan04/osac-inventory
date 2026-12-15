@@ -25,7 +25,15 @@
     .amad-main .btn-sm.btn-danger { background: #fde8e6; border-color: #fde8e6; color: #b3261e; }
     .amad-main .btn-sm.btn-danger:hover { background: #f9cfca; border-color: #f9cfca; }
     .amad-main .btn-sm.btn-info { background: var(--soft); border-color: var(--soft); color: var(--green-h); }
+    .amad-main .btn.btn-view { background: #fff; border: 1px solid var(--green); border-radius: 6px; color: var(--green-h); white-space: nowrap; transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+    .amad-main .btn.btn-view:hover { background: var(--soft); border-color: var(--green-h); color: var(--green-h); }
+    .amad-main .btn.btn-view:focus-visible { box-shadow: 0 0 0 .2rem rgba(49, 95, 66, .22); }
     .amad-main td .btn-sm + .btn-sm, .amad-main td form.d-inline { margin-left: 2px; }
+
+    .unit-picker { min-width: 0; }
+    .unit-picker [data-unit-select] { min-width: 0; }
+    .unit-picker [data-unit-custom] { font-size: .82rem; }
+    [data-supplier-name].is-invalid { border-color: #b3261e; }
 
     /* Forms */
     .amad-main label { font-weight: 600; color: #3d4b3d; font-size: .82rem; }

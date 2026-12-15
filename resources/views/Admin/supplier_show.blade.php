@@ -81,8 +81,8 @@
                             </td>
                             <td>
                                 <a href="{{ route('receiving.show', $r->id) }}"
-                                   class="btn btn-sm btn-info">
-                                    View / Print
+                                   class="btn btn-sm btn-view">
+                                    <i class="fas fa-eye mr-1" aria-hidden="true"></i> View / Print
                                 </a>
                             </td>
                         </tr>

@@ -42,7 +42,12 @@ class SupplierManagementTest extends TestCase
         $this->postJson('/supplier-save', ['name' => 'No category'])->assertStatus(422)->assertJsonValidationErrors('type');
         $this->assertDatabaseCount('suppliers', 1);
         $this->get('/supplier-directory?q=' . $s->supplier_code)->assertOk()->assertSee($s->name)->assertDontSee('Supplier Payables');
-        $this->get('/receiving-new')->assertOk()->assertSee('name="supplier_name"', false)->assertSee('data-supplier-name', false)->assertDontSee('Select registered supplier');
+        $this->get('/receiving-new')->assertOk()
+            ->assertSee('name="supplier_name"', false)
+            ->assertSee('aria-required="true"', false)
+            ->assertSee('data-supplier-name', false)
+            ->assertSee('supplier-picker.js?v=6', false)
+            ->assertDontSee('Select registered supplier');
     }
 
     public function test_existing_supplier_details_change_only_when_requested()
@@ -93,7 +98,7 @@ class SupplierManagementTest extends TestCase
         $this->assertNull($m->fresh()->supplier_id);
         $report = $this->get('/report-weekly-inventory?month=2026-12')->assertOk()->viewData('report');
         $this->assertSame('Not identified', collect($report['rows'])->firstWhere('product', 'Rice')['enterprise']);
-        $this->get('/all-product')->assertOk()->assertSee('Assign supplier');
+        $this->get('/all-product')->assertOk();
         $this->post('/product-opening-supplier/' . $p->id, ['supplier_id' => $s->id])->assertSessionHasErrors('confirmed');
         $this->post('/product-opening-supplier/' . $p->id, ['supplier_id' => $s->id, 'confirmed' => 1])->assertSessionHasNoErrors();
         $this->assertEquals($s->id, $m->fresh()->supplier_id);

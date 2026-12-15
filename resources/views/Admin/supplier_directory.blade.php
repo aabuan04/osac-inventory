@@ -38,7 +38,7 @@
                             <td>{{ $s->category_label ?: 'Needs review' }}</td>
                             <td>{{ $s->association ?: '—' }}</td><td>{{ $s->address ?: '—' }}</td><td>{{ $s->contact_no ?: '—' }}</td>
                             <td>{{ $st ? $st['deliveries'] : 0 }}</td><td>{{ $st ? \Carbon\Carbon::parse($st['last'])->format('M d, Y') : '—' }}</td>
-                            <td><a href="{{ route('supplier.show', $s->id) }}" class="btn btn-sm btn-info d-block mb-1">View History</a><a href="{{ route('supplier.edit', $s->id) }}" class="btn btn-sm btn-light d-block">Edit</a></td>
+                            <td><a href="{{ route('supplier.show', $s->id) }}" class="btn btn-sm btn-view d-block mb-1"><i class="fas fa-eye mr-1" aria-hidden="true"></i>View History</a><a href="{{ route('supplier.edit', $s->id) }}" class="btn btn-sm btn-light d-block">Edit</a></td>
                         </tr>
                     @empty
                         <tr><td colspan="9" class="text-center text-muted">No suppliers found.</td></tr>

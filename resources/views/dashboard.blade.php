@@ -63,7 +63,7 @@
                     <div class="d-flex align-items-center"><span class="dx-dot" style="background:#c0392b"></span>
                         <span><b>{{ $oldCredit->count() }} credit {{ $oldCredit->count() == 1 ? 'sale is' : 'sales are' }} older than 30 days</b>
                         <span class="text-muted">&middot; Php {{ $money($oldCreditTotal) }} unpaid</span></span></div>
-                    <a href="{{ route('credit.unpaid') }}" class="btn btn-sm btn-outline-success">View</a>
+                    <a href="{{ route('credit.unpaid') }}" class="btn btn-sm btn-view"><i class="fas fa-eye mr-1" aria-hidden="true"></i>View</a>
                 </div>
             @endif
             @if ($negativeStock->count())
@@ -71,7 +71,7 @@
                     <div class="d-flex align-items-center"><span class="dx-dot" style="background:#d9a441"></span>
                         <span><b>{{ $negativeStock->count() }} {{ $negativeStock->count() == 1 ? 'item has' : 'items have' }} negative stock</b>
                         <span class="text-muted">&middot; {{ $negativeStock->take(3)->pluck('name')->implode(', ') }}{{ $negativeStock->count() > 3 ? ', ...' : '' }}</span></span></div>
-                    <a href="{{ route('all.product', ['stock' => 'negative']) }}" class="btn btn-sm btn-outline-success">View</a>
+                    <a href="{{ route('all.product', ['stock' => 'negative']) }}" class="btn btn-sm btn-view"><i class="fas fa-eye mr-1" aria-hidden="true"></i>View</a>
                 </div>
             @endif
             @if (! $oldCredit->count() && ! $negativeStock->count())

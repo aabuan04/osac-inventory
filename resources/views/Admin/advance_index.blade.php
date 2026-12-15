@@ -40,7 +40,7 @@
                             <td>{{ $a->purpose }}</td>
                             <td class="text-right">{{ number_format($a->amount, 2) }}</td>
                             <td class="text-right">{{ $a->voided_at ? 'Void' : number_format($a->balance(), 2) }}</td>
-                            <td><a href="{{ route('advance.show', $a->id) }}" class="btn btn-sm btn-info">View / Repay</a></td>
+                            <td><a href="{{ route('advance.show', $a->id) }}" class="btn btn-sm btn-view"><i class="fas fa-eye mr-1" aria-hidden="true"></i>View / Repay</a></td>
                         </tr>
                     @empty
                         <tr><td colspan="6" class="text-center text-muted">No records.</td></tr>

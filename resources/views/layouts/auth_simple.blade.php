@@ -34,5 +34,6 @@
             </div>
         </div>
     </div>
+    <script src="{{ asset('js/form-validation.js') }}?v=2"></script>
 </body>
 </html>

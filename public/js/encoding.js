@@ -53,6 +53,9 @@
         });
         row.querySelector('[data-total]').textContent = '';
         body.appendChild(row);
+        row.querySelectorAll('[data-unit-picker]').forEach(function (picker) {
+            picker.dispatchEvent(new CustomEvent('unit:reset', { bubbles: true }));
+        });
         next++;
     }
 
@@ -67,10 +70,15 @@
             var p = product(name);
 
             // The unit comes from the product, but it can be typed over
-            if (unit.dataset.auto && !p) { unit.value = ''; delete unit.dataset.auto; }
+            if (unit.dataset.auto && !p) {
+                unit.value = '';
+                delete unit.dataset.auto;
+                unit.dispatchEvent(new CustomEvent('unit:sync', { bubbles: true }));
+            }
             if (p && p.unit && (unit.value === '' || unit.dataset.auto)) {
                 unit.value = p.unit;
                 unit.dataset.auto = '1';
+                unit.dispatchEvent(new CustomEvent('unit:sync', { bubbles: true }));
             }
 
             var amount = parseFloat(price.value);

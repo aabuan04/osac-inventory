@@ -25,7 +25,7 @@
                             @foreach (array_values(old('rows', [[], [], []])) as $i => $row)
                                 <tr>
                                     <td><input type="text" name="rows[{{ $i }}][name]" list="osProducts" autocomplete="off" maxlength="150" class="form-control" aria-label="Product name" value="{{ $row['name'] ?? '' }}"></td>
-                                    <td><input type="text" name="rows[{{ $i }}][unit]" list="unitList" autocomplete="off" maxlength="50" class="form-control" aria-label="Unit" value="{{ $row['unit'] ?? '' }}"></td>
+                                    <td>@include('Admin.partials.unit_picker', ['unitName' => 'rows[' . $i . '][unit]', 'unitValue' => $row['unit'] ?? '', 'unitLabel' => 'Unit'])</td>
                                     <td><input type="number" step="0.01" min="0.01" name="rows[{{ $i }}][quantity]" class="form-control" aria-label="Quantity" data-qty value="{{ $row['quantity'] ?? '' }}"></td>
                                     <td><input type="number" step="0.01" min="0" max="99999999.99" name="rows[{{ $i }}][unit_price]" class="form-control" aria-label="Unit price" data-price value="{{ $row['unit_price'] ?? '' }}"></td>
                                     <td class="text-right align-middle" data-amount>0.00</td>
@@ -44,7 +44,7 @@
             <template id="opening-row-template">
                 <tr>
                     <td><input type="text" data-name="name" list="osProducts" autocomplete="off" maxlength="150" class="form-control" aria-label="Product name"></td>
-                    <td><input type="text" data-name="unit" list="unitList" autocomplete="off" maxlength="50" class="form-control" aria-label="Unit"></td>
+                    <td>@include('Admin.partials.unit_picker', ['unitDataName' => 'unit', 'unitLabel' => 'Unit'])</td>
                     <td><input type="number" data-name="quantity" step="0.01" min="0.01" class="form-control" data-qty aria-label="Quantity"></td>
                     <td><input type="number" data-name="unit_price" step="0.01" min="0" max="99999999.99" class="form-control" data-price aria-label="Unit price"></td>
                     <td class="text-right align-middle" data-amount>0.00</td>
@@ -76,7 +76,7 @@
                     </tbody>
                 </table>
             </div>
-            <a href="{{ route('all.product') }}" class="btn btn-sm btn-info">View Product List</a>
+            <a href="{{ route('all.product') }}" class="btn btn-sm btn-view"><i class="fas fa-eye mr-1" aria-hidden="true"></i>View Product List</a>
         </div>
     </div>
 @endif

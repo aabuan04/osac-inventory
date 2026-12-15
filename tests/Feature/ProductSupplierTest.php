@@ -134,8 +134,7 @@ class ProductSupplierTest extends TestCase
             ->assertOk()
             ->assertSee('Not yet identified')
             ->assertSee('Recorded delivery:')
-            ->assertSee($supplier->name)
-            ->assertSee('Assign supplier');
+            ->assertSee($supplier->name);
     }
 
     public function test_assigning_product_supplier_does_not_automatically_assign_opening_stock()

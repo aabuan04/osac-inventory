@@ -343,6 +343,7 @@
     <script src="{{ asset('vendor/vfs_fonts.js') }}"></script>
     <script src="{{ asset('vendor/buttons.html5.min.js') }}"></script>
     <script src="{{ asset('vendor/buttons.colVis.min.js') }}"></script>
+    <script src="{{ asset('js/form-validation.js') }}?v=2"></script>
     <script>
         (function () {
             var root = document.documentElement;

@@ -14,7 +14,7 @@
             <div class="form-group">
                 <label>Supplier category</label>
                 <select name="type" class="form-control" required>
-                    <option value="">Select category</option>
+                    <option value="">Choose category</option>
                     @foreach (\App\Models\Supplier::TYPES as $t)
                         <option value="{{ $t }}" {{ old('type', optional($supplier)->category_label) === $t ? 'selected' : '' }}>{{ $t }}</option>
                     @endforeach

@@ -11,7 +11,7 @@ class UnitDropdownTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_unit_boxes_offer_a_list_with_common_and_used_units()
+    public function test_unit_boxes_use_dropdowns_with_common_used_and_custom_units()
     {
         $this->actingAs(User::factory()->create());
         $this->post('/receiving-save', ['supplier_name' => 'S', 'received_date' => '2026-10-01', 'terms' => 'cod',
@@ -20,8 +20,11 @@ class UnitDropdownTest extends TestCase
 
         foreach (['/receiving-new', '/sale-new', '/product-edit/' . $id] as $url) {
             $res = $this->get($url);
-            $res->assertOk()->assertSee('list="unitList"', false)->assertSee('<datalist id="unitList">', false)
-                ->assertSee('value="sack"', false)->assertSee('value="bottle (500 ml)"', false);
+            $res->assertOk()->assertSee('data-unit-select', false)->assertSee('Other / custom')
+                ->assertSee('value="sack"', false)->assertSee('value="bottle (500 ml)"', false)
+                ->assertSee('<option value=""></option>', false)
+                ->assertDontSee('Choose unit')->assertDontSee('Select unit')
+                ->assertSee('form-validation.js?v=2');
             foreach (['box', 'boxes', 'pack', 'packs', 'liter', 'liters', 'bottle', 'bottles', 'piece', 'pieces', 'kilogram', 'kilograms', 'gram', 'grams'] as $unit) {
                 $res->assertSee('value="' . $unit . '"', false);
             }

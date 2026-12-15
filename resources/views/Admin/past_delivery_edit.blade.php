@@ -8,6 +8,7 @@
     <div class="card-body">
         @include('Admin.partials.messages')
         <p class="small text-muted">Changes here do not affect stock or cash. Every change is saved in the Activity Log.</p>
+        @include('Admin.partials.unit_list')
 
         <form method="POST" action="{{ route('past.update', $row->id) }}">
             @csrf
@@ -34,8 +35,8 @@
             </div>
             <div class="form-row">
                 <div class="form-group col-md-2">
-                    <label>Unit (choose or type)</label>
-                    <input type="text" name="unit" list="unitList" autocomplete="off" class="form-control" required placeholder="e.g. boxes, liters, bottles" value="{{ old('unit', $row->unit) }}">
+                    <label>Unit</label>
+                    @include('Admin.partials.unit_picker', ['unitName' => 'unit', 'unitValue' => old('unit', $row->unit), 'unitRequired' => true])
                 </div>
                 <div class="form-group col-md-2">
                     <label>Quantity delivered</label>

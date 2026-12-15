@@ -23,7 +23,7 @@
                             <td class="text-right">{{ number_format($r['credit'], 2) }}</td>
                             <td class="text-right">{{ number_format($r['paid'], 2) }}</td>
                             <td class="text-right"><b>{{ number_format($r['balance'], 2) }}</b></td>
-                            <td><a href="{{ route('ledger.show', $r['buyer']->id) }}" class="btn btn-sm btn-info">View Ledger</a></td>
+                            <td><a href="{{ route('ledger.show', $r['buyer']->id) }}" class="btn btn-sm btn-view"><i class="fas fa-eye mr-1" aria-hidden="true"></i>View Ledger</a></td>
                         </tr>
                     @empty
                         <tr><td colspan="6" class="text-center text-muted">No credit records.</td></tr>
