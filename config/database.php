@@ -48,7 +48,8 @@ return [
             'url' => env('DATABASE_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '3306'),
-            'database' => env('DB_DATABASE', 'forge'),
+            // Wasmer Edge injects the database name as DB_NAME
+            'database' => env('DB_DATABASE', env('DB_NAME', 'forge')),
             'username' => env('DB_USERNAME', 'forge'),
             'password' => env('DB_PASSWORD', ''),
             'unix_socket' => env('DB_SOCKET', ''),
@@ -60,7 +61,10 @@ return [
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 (defined('Pdo\Mysql::ATTR_SSL_CA') ? \Pdo\Mysql::ATTR_SSL_CA : \PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+            ]) + (env('MYSQL_SSL_NO_VERIFY') ? [
+                // TLS stays on, but the certificate chain is not checked (the host uses a private CA)
+                \PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => false,
+            ] : []) : [],
         ],
 
         'pgsql' => [

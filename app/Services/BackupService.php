@@ -21,9 +21,19 @@ class BackupService
         return $dir;
     }
 
+    // The file backup only works with SQLite. On MySQL (hosted) the provider makes the backups.
+    public function supported()
+    {
+        return DB::connection()->getDriverName() === 'sqlite';
+    }
+
     // $kind: 'manual' or 'auto'. The backup is a .zip that holds a copy of the database file.
     public function run($kind = 'manual')
     {
+        if (!$this->supported()) {
+            throw new \RuntimeException('File backup is only available with SQLite. Use the database provider\'s backup.');
+        }
+
         $base = 'osac_' . $kind . '_' . date('Ymd_His');
         $name = $base . '.zip';
         $n = 1;
@@ -62,6 +72,10 @@ class BackupService
     // One automatic backup per day, made when someone opens the dashboard
     public function autoDaily()
     {
+        if (!$this->supported()) {
+            return null;
+        }
+
         if ($this->hasToday('auto')) {
             return null;
         }

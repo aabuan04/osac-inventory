@@ -9,7 +9,7 @@ class CreateStockMovements extends Migration
 {
     public function up()
     {
-        DB::transaction(function () {
+        $work = function () {
             Schema::create('stock_movements', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('product_id')->constrained('products');
@@ -29,7 +29,14 @@ class CreateStockMovements extends Migration
             });
 
             $this->backfill();
-        });
+        };
+
+        // MySQL commits automatically on DDL, so a transaction only helps on SQLite
+        if (DB::getDriverName() === 'sqlite') {
+            DB::transaction($work);
+        } else {
+            $work();
+        }
     }
 
     // Copy existing receivings and sales into the ledger, then add an opening

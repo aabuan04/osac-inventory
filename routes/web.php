@@ -259,6 +259,16 @@ Route::middleware(['auth'])->group(function () {
     )->name('product-payment.index');
 
     Route::post(
+        '/product-payment-form/receiving/{id}/pay',
+        [ProductPaymentController::class, 'payReceiving']
+    )->name('product-payment.receiving.pay');
+
+    Route::post(
+        '/product-payment-form/receiving-payment/{id}/void',
+        [ProductPaymentController::class, 'voidReceivingPayment']
+    )->name('product-payment.receiving.void');
+
+    Route::post(
         '/product-payment-form/settlement',
         [ProductPaymentController::class, 'createSettlement']
     )->name('product-payment.settlement');

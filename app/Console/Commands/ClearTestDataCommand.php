@@ -17,6 +17,13 @@ class ClearTestDataCommand extends Command
 
     public function handle(BackupService $backup)
     {
+        // Written for SQLite only; refuse anywhere else so a hosted database is never cleared by mistake
+        if (DB::connection()->getDriverName() !== 'sqlite') {
+            $this->error('This command only works with SQLite. Nothing was changed.');
+
+            return 1;
+        }
+
         $tables = collect(DB::select("select name from sqlite_master where type = 'table' and name not like 'sqlite_%'"))
             ->pluck('name')
             ->reject(function ($t) { return in_array($t, self::KEEP, true); })

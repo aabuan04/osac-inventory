@@ -9,7 +9,7 @@ class CreateSalePayments extends Migration
 {
     public function up()
     {
-        DB::transaction(function () {
+        $work = function () {
             Schema::create('sale_payments', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('sale_id')->constrained('sales');
@@ -25,7 +25,14 @@ class CreateSalePayments extends Migration
             });
 
             $this->backfill();
-        });
+        };
+
+        // MySQL commits automatically on DDL, so a transaction only helps on SQLite
+        if (DB::getDriverName() === 'sqlite') {
+            DB::transaction($work);
+        } else {
+            $work();
+        }
     }
 
     // Each credit sale already marked as paid becomes one full payment.

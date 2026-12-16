@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Receiving;
+use App\Services\ReceivingPayableService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use App\Models\Sale;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
@@ -15,149 +19,152 @@ class ProductPaymentController extends Controller
     {
         $request->validate([
             'receiving_id' => 'nullable|integer',
-            'sale_id' => 'nullable|integer',
-            'settlement_id' => 'nullable|integer',
             'payment_id' => 'nullable|integer',
         ]);
 
+        $service = app(ReceivingPayableService::class);
+
         $receivings = Receiving::with('supplier')
             ->where(function ($query) {
-                $query->whereNull('status')
-                    ->orWhere('status', '!=', 'void');
+                $query->whereNull('status')->orWhere('status', '!=', 'void');
             })
             ->orderByDesc('received_date')
             ->orderByDesc('id')
+            ->limit(300)
             ->get();
-
-        $sales = Sale::where('status', '!=', 'void')
-            ->orderByDesc('sale_date')
-            ->orderByDesc('id')
-            ->get();
-
-        $suppliers = Supplier::orderBy('name')->get();
 
         $receiving = null;
-        $sale = null;
-        $settlement = null;
+        $lines = [];
+        $payable = $paid = $balance = 0;
+        $status = '';
+        $payments = collect();
         $payment = null;
-        $deliveryTotal = 0;
 
         if ($request->filled('receiving_id')) {
-            $receiving = Receiving::with([
-                'supplier',
-                'items.product',
-            ])
+            $receiving = Receiving::with(['supplier', 'items.product'])
                 ->where(function ($query) {
-                    $query->whereNull('status')
-                        ->orWhere('status', '!=', 'void');
+                    $query->whereNull('status')->orWhere('status', '!=', 'void');
                 })
                 ->findOrFail($request->receiving_id);
 
-            $deliveryTotal = round(
-                (float) $receiving->items->sum('total'),
-                2
-            );
+            $lines = $service->lines($receiving);
+            $payable = round(array_sum(array_map(function ($l) { return $l->amount; }, $lines)), 2);
+            $paid = $service->paid($receiving);
+            $balance = round($payable - $paid, 2);
+            $status = $service->status($payable, $paid);
+
+            $payments = SupplierPayment::with('user')
+                ->where('receiving_id', $receiving->id)
+                ->orderByDesc('id')
+                ->get();
+
+            if ($request->filled('payment_id')) {
+                $payment = $payments->where('id', (int) $request->payment_id)->whereNull('voided_at')->first();
+            }
         }
 
-        if ($request->filled('sale_id')) {
-            $sale = Sale::where('status', '!=', 'void')
-                ->findOrFail($request->sale_id);
-        }
+        $supplier = $receiving ? $receiving->supplier : null;
 
-        if ($request->filled('settlement_id')) {
-            $settlement = SupplierSettlement::with([
-                'supplier',
-                'sale',
-                'payments.user',
-            ])
-                ->whereNull('voided_at')
-                ->findOrFail($request->settlement_id);
-
-            abort_if(
-                !$settlement->sale ||
-                $settlement->sale->status === 'void',
-                422,
-                'This supplier payable is no longer active.'
-            );
-
-            abort_if(
-                $receiving &&
-                (int) $receiving->supplier_id !==
-                    (int) $settlement->supplier_id,
-                422,
-                'The receiving record belongs to another supplier.'
-            );
-
-            $sale = $settlement->sale;
-        }
-
-        $settlements = SupplierSettlement::with([
-            'supplier',
-            'sale',
-        ])
-            ->whereNull('voided_at')
-            ->whereHas('sale', function ($query) {
-                $query->where('status', '!=', 'void');
-            })
-            ->when($receiving, function ($query) use ($receiving) {
-                $query->where(
-                    'supplier_id',
-                    $receiving->supplier_id
-                );
-            })
-            ->when($sale, function ($query) use ($sale) {
-                $query->where('sale_id', $sale->id);
-            })
-            ->orderByDesc('id')
-            ->get();
-
-        if ($settlement && $request->filled('payment_id')) {
-            $payment = SupplierPayment::with([
-                'supplier',
-                'user',
-            ])
-                ->where('settlement_id', $settlement->id)
-                ->whereNull('voided_at')
-                ->findOrFail($request->payment_id);
-        }
-
-        $previousPaid = $settlement
-            ? $settlement->paidAmount()
-            : 0;
-
-        $remainingBalance = $settlement
-            ? $settlement->balance()
-            : 0;
-
-        if ($payment) {
-            $previousPaid = round(
-                (float) $settlement->activePayments()
-                    ->where('id', '<', $payment->id)
-                    ->sum('amount'),
-                2
-            );
-
-            $remainingBalance = round(
-                $settlement->payable_amount
-                    - $previousPaid
-                    - $payment->amount,
-                2
-            );
-        }
-
-        return view('Admin.product_payment', compact(
-            'receivings',
-            'receiving',
-            'deliveryTotal',
-            'sales',
-            'sale',
-            'suppliers',
-            'settlements',
-            'settlement',
-            'payment',
-            'previousPaid',
-            'remainingBalance'
+        return view('Admin.product_payment_sales', compact(
+            'receivings', 'receiving', 'supplier', 'lines', 'payable', 'paid',
+            'balance', 'status', 'payments', 'payment'
         ));
+    }
+
+    // Partial or full payment against what the supplier has earned so far from the sales of one delivery
+    public function payReceiving(Request $request, $id)
+    {
+        $data = $request->validate([
+            'amount' => 'required|numeric|min:0.01|max:9999999999.99',
+            'date' => 'required|date|before_or_equal:today',
+            'method' => 'required|in:cash,gcash,bank_transfer',
+            'received_by' => 'required|string|max:150',
+            'reference_no' => 'nullable|string|max:100',
+            'request_key' => 'required|string|max:100',
+        ]);
+
+        $paymentId = DB::transaction(function () use ($data, $id) {
+            $receiving = Receiving::lockForUpdate()->with('items.product')->findOrFail($id);
+
+            if ($receiving->status === 'void') {
+                throw ValidationException::withMessages(['amount' => 'This receiving record is void.']);
+            }
+
+            if (!$receiving->supplier_id) {
+                throw ValidationException::withMessages(['amount' => 'This receiving record has no supplier.']);
+            }
+
+            $duplicate = SupplierPayment::where('request_key', $data['request_key'])->first();
+            if ($duplicate) {
+                return $duplicate->id;
+            }
+
+            if (substr($data['date'], 0, 10) < substr($receiving->received_date, 0, 10)) {
+                throw ValidationException::withMessages(['date' => 'Payment date cannot be earlier than the delivery date.']);
+            }
+
+            $service = app(ReceivingPayableService::class);
+            $payable = $service->payable($receiving);
+            $balance = round($payable - $service->paid($receiving), 2);
+            $amount = round((float) $data['amount'], 2);
+
+            if ($balance <= 0) {
+                throw ValidationException::withMessages(['amount' => 'Nothing to pay yet. The balance is Php 0.00.']);
+            }
+
+            if ($amount > $balance + 0.004) {
+                throw ValidationException::withMessages([
+                    'amount' => 'Payment cannot be more than the balance of Php ' . number_format($balance, 2) . '.',
+                ]);
+            }
+
+            $payment = SupplierPayment::create([
+                'supplier_id' => $receiving->supplier_id,
+                'receiving_id' => $receiving->id,
+                'date' => $data['date'],
+                'amount' => $amount,
+                'method' => $data['method'],
+                'reference_no' => !empty($data['reference_no']) ? trim($data['reference_no']) : null,
+                'received_by' => trim($data['received_by']),
+                'request_key' => $data['request_key'],
+                'notes' => 'Product Payment Form, Receiving #' . $receiving->id,
+                'user_id' => auth()->id(),
+            ]);
+
+            AuditLog::record(
+                'supplier_payment',
+                $payment,
+                ['balance' => $balance],
+                ['amount' => $amount, 'balance' => round($balance - $amount, 2), 'method' => $payment->method]
+            );
+
+            return $payment->id;
+        });
+
+        return redirect()
+            ->route('product-payment.index', ['receiving_id' => $id, 'payment_id' => $paymentId])
+            ->with('success', 'Supplier payment recorded.');
+    }
+
+    public function voidReceivingPayment(Request $request, $id)
+    {
+        $request->validate(['void_reason' => 'required|string|max:200']);
+
+        $payment = DB::transaction(function () use ($request, $id) {
+            $payment = SupplierPayment::whereNotNull('receiving_id')->lockForUpdate()->findOrFail($id);
+
+            if (!$payment->voided_at) {
+                $old = $payment->toArray();
+                $payment->markVoid($request->void_reason);
+                AuditLog::record('supplier_payment_void', $payment, $old, null, $request->void_reason);
+            }
+
+            return $payment;
+        });
+
+        return redirect()
+            ->route('product-payment.index', ['receiving_id' => $payment->receiving_id])
+            ->with('success', 'Payment voided. The balance is updated.');
     }
 
     private function validateReceivingReference(

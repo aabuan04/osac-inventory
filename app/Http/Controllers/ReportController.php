@@ -105,7 +105,7 @@ class ReportController extends Controller
         list($from, $to, $group) = $this->analysisInput($request);
         $data = $service->build($from, $to, $group);
 
-        return view('Admin.report_sales', $data + compact('from', 'to', 'group'));
+        return view('Admin.report_sales_analysis', $data + compact('from', 'to', 'group'));
     }
 
     // Plain page (no menu, no buttons in the table) for printing
@@ -383,25 +383,25 @@ class ReportController extends Controller
         ])->deleteFileAfterSend(true);
     }
 
-    public function controlSheet(Request $request, ControlSheetService $service, PayableService $payables)
+    public function controlSheet(Request $request, ControlSheetService $service)
     {
         $suppliers = Supplier::orderBy('name')->get();
         $supplierId = (int) $request->input('supplier_id');
-        $report = $supplierId ? $service->build($supplierId, $payables) : null;
+        $report = $supplierId ? $service->build($supplierId) : null;
 
         return view('Admin.report_control_sheet', compact('suppliers', 'supplierId', 'report'));
     }
 
-    public function controlSheetPrint(Request $request, ControlSheetService $service, PayableService $payables)
+    public function controlSheetPrint(Request $request, ControlSheetService $service)
     {
-        $report = $service->build((int) $request->input('supplier_id'), $payables);
+        $report = $service->build((int) $request->input('supplier_id'));
 
         return view('Admin.report_control_sheet_print', compact('report'));
     }
 
-    public function controlSheetExcel(Request $request, ControlSheetService $service, PayableService $payables)
+    public function controlSheetExcel(Request $request, ControlSheetService $service)
     {
-        $r = $service->build((int) $request->input('supplier_id'), $payables);
+        $r = $service->build((int) $request->input('supplier_id'));
         $sup = $r['supplier'];
         $bold = function ($row) { return array_map(function ($h) { return ['v' => $h, 'style' => 'bold']; }, $row); };
 

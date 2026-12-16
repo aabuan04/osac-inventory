@@ -28,6 +28,10 @@ class BackupController extends Controller
 
     public function run(BackupService $backup)
     {
+        if (!$backup->supported()) {
+            return redirect()->route('backup.index')->withErrors('File backup is only available with SQLite. Use the database provider\'s backup.');
+        }
+
         $name = $backup->run('manual');
 
         return redirect()->route('backup.index')->with('success', 'Backup saved.');
@@ -44,6 +48,10 @@ class BackupController extends Controller
     // Make a fresh backup and download it at once
     public function downloadNow(BackupService $backup)
     {
+        if (!$backup->supported()) {
+            return redirect()->route('backup.index')->withErrors('File backup is only available with SQLite. Use the database provider\'s backup.');
+        }
+
         $name = $backup->run('manual');
 
         $path = $backup->path($name);

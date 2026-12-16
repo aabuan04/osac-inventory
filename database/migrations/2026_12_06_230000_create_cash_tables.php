@@ -9,7 +9,7 @@ class CreateCashTables extends Migration
 {
     public function up()
     {
-        DB::transaction(function () {
+        $work = function () {
             Schema::create('supplier_payments', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('supplier_id')->constrained('suppliers');
@@ -56,7 +56,14 @@ class CreateCashTables extends Migration
                 $table->unsignedBigInteger('user_id')->nullable();
                 $table->timestamps();
             });
-        });
+        };
+
+        // MySQL commits automatically on DDL, so a transaction only helps on SQLite
+        if (DB::getDriverName() === 'sqlite') {
+            DB::transaction($work);
+        } else {
+            $work();
+        }
     }
 
     private function common(Blueprint $table)

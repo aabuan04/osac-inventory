@@ -11,7 +11,7 @@ class AddDataProtection extends Migration
     {
         $this->checkData();
 
-        DB::transaction(function () {
+        $work = function () {
             foreach (['products', 'suppliers', 'buyers'] as $name) {
                 Schema::table($name, function (Blueprint $table) {
                     $table->softDeletes();
@@ -25,12 +25,23 @@ class AddDataProtection extends Migration
             });
 
             // Unique product name among products that are not deleted
-            DB::statement('CREATE UNIQUE INDEX products_name_active_unique ON products (lower(trim(name))) WHERE deleted_at IS NULL');
+            // Only SQLite supports a partial/functional index like this. On MySQL the
+            // duplicate-name check stays in the application (ProductController).
+            if (DB::getDriverName() === 'sqlite') {
+                DB::statement('CREATE UNIQUE INDEX products_name_active_unique ON products (lower(trim(name))) WHERE deleted_at IS NULL');
+            }
 
             // SQLite cannot add a foreign key to an existing table, so each table is rebuilt
             $this->rebuild('receiving_items', 'receiving_id', 'receivings', false);
             $this->rebuild('sale_items', 'sale_id', 'sales', true);
-        });
+        };
+
+        // MySQL commits automatically on DDL, so a transaction only makes sense on SQLite
+        if (DB::getDriverName() === 'sqlite') {
+            DB::transaction($work);
+        } else {
+            $work();
+        }
     }
 
     private function checkData()
