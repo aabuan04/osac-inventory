@@ -1,0 +1,26 @@
+# Wasmer Edge app settings for the OSAC TEST deployment (dummy data only).
+# Secrets (never write these here): APP_KEY. Set them in Wasmer as secrets.
+kind: wasmer.io/App.v0
+name: osac-inventory-test
+debug: false
+
+env:
+  APP_ENV: production
+  APP_DEBUG: "false"
+  DB_CONNECTION: mysql
+  MYSQL_SSL_NO_VERIFY: "1"
+  LOG_CHANNEL: stderr
+  SESSION_DRIVER: cookie
+  CACHE_DRIVER: array
+  VIEW_COMPILED_PATH: /tmp/views
+
+capabilities:
+  database:
+    engine: mysql
+
+locality:
+  regions:
+    - fr-roub1
+
+# UNVERIFIED: create the tables after each deploy. The exact syntax for running
+# "php artisan migrate --force" is not confirmed yet, so it is left out on purpose.
