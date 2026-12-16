@@ -11,3 +11,11 @@ module = "php/php:php"
 runner = "wasi"
 [command.annotations.wasi]
 main-args = ["-t", "/app/public", "-S", "localhost:8080"]
+
+# Used by the post-deployment job in app.yaml to run "php /app/artisan ..." (UNVERIFIED on Wasmer)
+[[command]]
+name = "artisan"
+module = "php/php:php"
+runner = "wasi"
+[command.annotations.wasi]
+main-args = ["/app/artisan"]

@@ -22,5 +22,13 @@ locality:
   regions:
     - fr-roub1
 
-# UNVERIFIED: create the tables after each deploy. The exact syntax for running
-# "php artisan migrate --force" is not confirmed yet, so it is left out on purpose.
+# UNVERIFIED: run the migrations after each deployment to create/update the tables.
+jobs:
+  - name: migrate
+    trigger: post-deployment
+    retries: 1
+    timeout: 5m
+    action:
+      execute:
+        command: artisan
+        cli_args: ["migrate", "--force"]
