@@ -1,0 +1,79 @@
+
+.account-search {
+    position: relative !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: 360px !important;
+    margin-bottom: 18px !important;
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+}
+
+/* Search icon - circle */
+.account-search::before {
+    content: "" !important;
+    position: absolute !important;
+    display: block !important;
+    width: 12px !important;
+    height: 12px !important;
+    left: 13px !important;
+    top: 13px !important;
+    border: 2px solid #718077 !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    pointer-events: none !important;
+    z-index: 10 !important;
+    box-sizing: border-box !important;
+}
+
+/* Search icon - handle */
+.account-search::after {
+    content: "" !important;
+    position: absolute !important;
+    display: block !important;
+    width: 7px !important;
+    height: 2px !important;
+    left: 22px !important;
+    top: 24px !important;
+    background: #718077 !important;
+    border-radius: 2px !important;
+    transform: rotate(45deg) !important;
+    pointer-events: none !important;
+    z-index: 10 !important;
+}
+
+.account-search > i,
+.account-search > svg {
+    display: none !important;
+}
+
+.account-search > input#accountSearch {
+    display: block !important;
+    width: 100% !important;
+    height: 40px !important;
+    margin: 0 !important;
+    padding: 10px 14px 10px 39px !important;
+    border: 1px solid #d6ded7 !important;
+    border-radius: 8px !important;
+    background: #ffffff !important;
+    font-family: inherit !important;
+    font-size: 13px !important;
+    color: #263b30 !important;
+    box-sizing: border-box !important;
+}
+
+.account-search > input#accountSearch:focus {
+    border-color: #28784b !important;
+    box-shadow: 0 0 0 3px rgba(40, 120, 75, .12) !important;
+}
+
+.account-search > input#accountSearch::placeholder {
+    color: #87918a !important;
+}
+
+@media (max-width: 767px) {
+    .account-search {
+        max-width: 100% !important;
+    }
+}

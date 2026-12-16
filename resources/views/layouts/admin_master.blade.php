@@ -47,7 +47,6 @@
         $menu['Admin'] = [
             ['staff.index', 'Staff Accounts', 'fa-users-cog'],
             ['settings.index', 'System Settings', 'fa-cog'],
-            ['audit.index', 'Activity Log', 'fa-history'],
             ['backup.index', 'Backup', 'fa-database'],
         ];
     }
@@ -570,5 +569,6 @@
         }());
     </script>
     @yield('script')
+    <script src="{{ asset('js/searchable-dropdowns.js') }}?v=1" defer></script>
 </body>
 </html>

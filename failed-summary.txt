@@ -1,0 +1,327 @@
+
+================================
+TEST: Tests.Feature.CashAndPayablesTest
+NAME: test_running_cash_balance_carries_over_to_the_next_day
+Tests\Feature\CashAndPayablesTest::test_running_cash_balance_carries_over_to_the_next_day
+Expected response status code [200] but received 404.
+  Failed asserting that 200 is identical to 404.
+
+C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:177
+C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:99
+C:\osac-inventory\tests\Feature\CashAndPayablesTest.php:109
+
+================================
+TEST: Tests.Feature.CleanupTest
+NAME: test_remaining_pages_and_their_links_work
+Tests\Feature\CleanupTest::test_remaining_pages_and_their_links_work
+Expected response status code [200] but received 404.
+  Failed asserting that 200 is identical to 404.
+
+C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:177
+C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:99
+C:\osac-inventory\tests\Feature\CleanupTest.php:30
+
+================================
+TEST: Tests.Feature.ControlSheetTest
+NAME: test_left_before_all_pull_outs_and_print_excel
+Tests\Feature\ControlSheetTest::test_left_before_all_pull_outs_and_print_excel
+Expected response status code [200] but received 500.
+  
+  The following exception occurred during the request:
+  
+  Error: Class "PhpOffice\PhpSpreadsheet\Spreadsheet" not found in C:\osac-inventory\app\Services\XlsxWriter.php:21
+  Stack trace:
+  #0 C:\osac-inventory\app\Http\Controllers\ReportController.php(427): App\Services\XlsxWriter::make('Control Sheet', Array, Array, 'C:\\Users\\Liezel...')
+  #1 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\Controller.php(54): App\Http\Controllers\ReportController->controlSheetExcel(Object(Illuminate\Http\Request), Object(App\Services\ControlSheetService))
+  #2 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\ControllerDispatcher.php(45): Illuminate\Routing\Controller->callAction('controlSheetExc...', Array)
+  #3 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\Route.php(261): Illuminate\Routing\ControllerDispatcher->dispatch(Object(Illuminate\Routing\Route), Object(App\Http\Controllers\ReportController), 'controlSheetExc...')
+  #4 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\Route.php(205): Illuminate\Routing\Route->runController()
+
+================================
+TEST: Tests.Feature.EditVoidAuditTest
+NAME: test_product_changes_and_adjustments_are_logged
+Tests\Feature\EditVoidAuditTest::test_product_changes_and_adjustments_are_logged
+Expected response status code [200] but received 404.
+  Failed asserting that 200 is identical to 404.
+
+C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:177
+C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:99
+C:\osac-inventory\tests\Feature\EditVoidAuditTest.php:197
+
+================================
+TEST: Tests.Feature.ImportDryRunTest
+NAME: test_dry_run_recognizes_the_combined_receiving_workbook_without_treating_summaries_as_sales
+Tests\Feature\ImportDryRunTest::test_dry_run_recognizes_the_combined_receiving_workbook_without_treating_summaries_as_sales
+Error: Class "PhpOffice\PhpSpreadsheet\Spreadsheet" not found
+
+C:\osac-inventory\app\Services\XlsxWriter.php:21
+C:\osac-inventory\tests\Feature\ImportDryRunTest.php:73
+
+================================
+TEST: Tests.Feature.MonthlyReportTest
+NAME: test_excel_export_is_a_valid_workbook
+Tests\Feature\MonthlyReportTest::test_excel_export_is_a_valid_workbook
+Expected response status code [200] but received 500.
+  
+  The following exception occurred during the request:
+  
+  Error: Class "PhpOffice\PhpSpreadsheet\Spreadsheet" not found in C:\osac-inventory\app\Services\XlsxWriter.php:21
+  Stack trace:
+  #0 C:\osac-inventory\app\Http\Controllers\ReportController.php(217): App\Services\XlsxWriter::make('OSAC 2026-12', Array, Array, 'C:\\Users\\Liezel...')
+  #1 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\Controller.php(54): App\Http\Controllers\ReportController->monthlyExcel(Object(Illuminate\Http\Request), Object(App\Services\MonthlyReportService))
+  #2 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\ControllerDispatcher.php(45): Illuminate\Routing\Controller->callAction('monthlyExcel', Array)
+  #3 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\Route.php(261): Illuminate\Routing\ControllerDispatcher->dispatch(Object(Illuminate\Routing\Route), Object(App\Http\Controllers\ReportController), 'monthlyExcel')
+  #4 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\Route.php(205): Illuminate\Routing\Route->runController()
+
+================================
+TEST: Tests.Feature.OsacSalesReportTest
+NAME: test_rows_are_grouped_per_day_and_product_without_supplier_allocation
+Tests\Feature\OsacSalesReportTest::test_rows_are_grouped_per_day_and_product_without_supplier_allocation
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-''
++'Not identified'
+
+C:\osac-inventory\tests\Feature\OsacSalesReportTest.php:41
+
+================================
+TEST: Tests.Feature.OsacSalesReportTest
+NAME: test_print_and_excel_work
+Tests\Feature\OsacSalesReportTest::test_print_and_excel_work
+Failed asserting that '<!DOCTYPE html>\r\n
+  <html lang="en">\r\n
+  <head>\r\n
+      <meta charset="utf-8">\r\n
+      <meta name="viewport" content="width=device-width, initial-scale=1">\r\n
+      <title>AMAD | OSAC Inventory System</title>\r\n
+              <link rel="icon" href="http://127.0.0.1:8000/images/da-logo.png">\r\n
+          <link href="http://127.0.0.1:8000/backend/css/styles.css" rel="stylesheet">\r\n
+      <link href="http://127.0.0.1:8000/vendor/dataTables.bootstrap4.min.css" rel="stylesheet">\r\n
+      <link href="http://127.0.0.1:8000/vendor/buttons.dataTables.min.css" rel="stylesheet">\r\n
+      <link href="http://127.0.0.1:8000/css/amad.css?v=16" rel="stylesheet">\r\n
+
+================================
+TEST: Tests.Feature.OsacSalesReportTest
+NAME: test_pull_out_lowers_stock_and_shows_in_remarks
+Tests\Feature\OsacSalesReportTest::test_pull_out_lowers_stock_and_shows_in_remarks
+Expected response status code [200] but received 500.
+  
+  The following exception occurred during the request:
+  
+  Error: Class "PhpOffice\PhpSpreadsheet\Spreadsheet" not found in C:\osac-inventory\app\Services\XlsxWriter.php:21
+  Stack trace:
+  #0 C:\osac-inventory\app\Http\Controllers\ReportController.php(263): App\Services\XlsxWriter::make('Sales 2026-12', Array, Array, 'C:\\Users\\Liezel...')
+  #1 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\Controller.php(54): App\Http\Controllers\ReportController->osacSalesExcel(Object(Illuminate\Http\Request), Object(App\Services\OsacSalesReportService))
+  #2 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\ControllerDispatcher.php(45): Illuminate\Routing\Controller->callAction('osacSalesExcel', Array)
+  #3 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\Route.php(261): Illuminate\Routing\ControllerDispatcher->dispatch(Object(Illuminate\Routing\Route), Object(App\Http\Controllers\ReportController), 'osacSalesExcel')
+  #4 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\Route.php(205): Illuminate\Routing\Route->runController()
+
+================================
+TEST: Tests.Feature.PaperWorkflowTest
+NAME: test_the_forms_keep_the_last_date_and_default_to_cash
+Tests\Feature\PaperWorkflowTest::test_the_forms_keep_the_last_date_and_default_to_cash
+Failed asserting that '<!DOCTYPE html>\r\n
+  <html lang="en">\r\n
+  <head>\r\n
+      <meta charset="utf-8">\r\n
+      <meta name="viewport" content="width=device-width, initial-scale=1">\r\n
+      <title>AMAD | OSAC Inventory System</title>\r\n
+              <link rel="icon" href="http://127.0.0.1:8000/images/da-logo.png">\r\n
+          <link href="http://127.0.0.1:8000/backend/css/styles.css" rel="stylesheet">\r\n
+      <link href="http://127.0.0.1:8000/vendor/dataTables.bootstrap4.min.css" rel="stylesheet">\r\n
+      <link href="http://127.0.0.1:8000/vendor/buttons.dataTables.min.css" rel="stylesheet">\r\n
+      <link href="http://127.0.0.1:8000/css/amad.css?v=16" rel="stylesheet">\r\n
+
+================================
+TEST: Tests.Feature.PartialPaymentTest
+NAME: test_customer_ledger
+Tests\Feature\PartialPaymentTest::test_customer_ledger
+Expected response status code [200] but received 404.
+  Failed asserting that 200 is identical to 404.
+
+C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:177
+C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:99
+C:\osac-inventory\tests\Feature\PartialPaymentTest.php:130
+
+================================
+TEST: Tests.Feature.PastDeliveryTest
+NAME: test_it_shows_on_the_control_sheet_marked_history_and_can_be_voided
+Tests\Feature\PastDeliveryTest::test_it_shows_on_the_control_sheet_marked_history_and_can_be_voided
+Expected response status code [200] but received 500.
+  
+  The following exception occurred during the request:
+  
+  Error: Class "PhpOffice\PhpSpreadsheet\Spreadsheet" not found in C:\osac-inventory\app\Services\XlsxWriter.php:21
+  Stack trace:
+  #0 C:\osac-inventory\app\Http\Controllers\ReportController.php(427): App\Services\XlsxWriter::make('Control Sheet', Array, Array, 'C:\\Users\\Liezel...')
+  #1 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\Controller.php(54): App\Http\Controllers\ReportController->controlSheetExcel(Object(Illuminate\Http\Request), Object(App\Services\ControlSheetService))
+  #2 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\ControllerDispatcher.php(45): Illuminate\Routing\Controller->callAction('controlSheetExc...', Array)
+  #3 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\Route.php(261): Illuminate\Routing\ControllerDispatcher->dispatch(Object(Illuminate\Routing\Route), Object(App\Http\Controllers\ReportController), 'controlSheetExc...')
+  #4 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\Route.php(205): Illuminate\Routing\Route->runController()
+
+================================
+TEST: Tests.Feature.PrintLayoutTest
+NAME: test_every_print_page_has_zero_page_margin_and_the_letterhead
+Tests\Feature\PrintLayoutTest::test_every_print_page_has_zero_page_margin_and_the_letterhead
+Expected response status code [200] but received 500.
+  
+  The following exception occurred during the request:
+  
+  ErrorException: Undefined variable $month in C:\osac-inventory\storage\framework\views\92e24d65b17b885540f49a7f4bb8096643565677.php:9
+  Stack trace:
+  #0 C:\osac-inventory\storage\framework\views\92e24d65b17b885540f49a7f4bb8096643565677.php(9): Illuminate\Foundation\Bootstrap\HandleExceptions->handleError(2, 'Undefined varia...', 'C:\\osac-invento...', 9)
+  #1 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Filesystem\Filesystem.php(107): require('C:\\osac-invento...')
+  #2 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Filesystem\Filesystem.php(108): Illuminate\Filesystem\Filesystem::{closure:Illuminate\Filesystem\Filesystem::getRequire():104}()
+  #3 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\View\Engines\PhpEngine.php(58): Illuminate\Filesystem\Filesystem->getRequire('C:\\osac-invento...', Array)
+  #4 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\View\Engines\CompilerEngine.php(61): Illuminate\View\Engines\PhpEngine->evaluatePath('C:\\osac-invento...', Array)
+
+================================
+TEST: Tests.Feature.ProductSupplierTest
+NAME: test_supplier_can_be_assigned_without_opening_stock
+Tests\Feature\ProductSupplierTest::test_supplier_can_be_assigned_without_opening_stock
+Failed asserting that '<!DOCTYPE html>\r\n
+  <html lang="en">\r\n
+  <head>\r\n
+      <meta charset="utf-8">\r\n
+      <meta name="viewport" content="width=device-width, initial-scale=1">\r\n
+      <title>AMAD | OSAC Inventory System</title>\r\n
+              <link rel="icon" href="http://127.0.0.1:8000/images/da-logo.png">\r\n
+          <link href="http://127.0.0.1:8000/backend/css/styles.css" rel="stylesheet">\r\n
+      <link href="http://127.0.0.1:8000/vendor/dataTables.bootstrap4.min.css" rel="stylesheet">\r\n
+      <link href="http://127.0.0.1:8000/vendor/buttons.dataTables.min.css" rel="stylesheet">\r\n
+      <link href="http://127.0.0.1:8000/css/amad.css?v=16" rel="stylesheet">\r\n
+
+================================
+TEST: Tests.Feature.ProductSupplierTest
+NAME: test_receiving_supplier_is_displayed_without_automatic_verification
+Tests\Feature\ProductSupplierTest::test_receiving_supplier_is_displayed_without_automatic_verification
+Failed asserting that '<!DOCTYPE html>\r\n
+  <html lang="en">\r\n
+  <head>\r\n
+      <meta charset="utf-8">\r\n
+      <meta name="viewport" content="width=device-width, initial-scale=1">\r\n
+      <title>AMAD | OSAC Inventory System</title>\r\n
+              <link rel="icon" href="http://127.0.0.1:8000/images/da-logo.png">\r\n
+          <link href="http://127.0.0.1:8000/backend/css/styles.css" rel="stylesheet">\r\n
+      <link href="http://127.0.0.1:8000/vendor/dataTables.bootstrap4.min.css" rel="stylesheet">\r\n
+      <link href="http://127.0.0.1:8000/vendor/buttons.dataTables.min.css" rel="stylesheet">\r\n
+      <link href="http://127.0.0.1:8000/css/amad.css?v=16" rel="stylesheet">\r\n
+
+================================
+TEST: Tests.Feature.SalesAnalysisTest
+NAME: test_by_category_and_total_and_legacy_supplier_filter_falls_back
+Tests\Feature\SalesAnalysisTest::test_by_category_and_total_and_legacy_supplier_filter_falls_back
+Expected response status code [200] but received 500.
+  
+  The following exception occurred during the request:
+  
+  ErrorException: Undefined array key "supplier" in C:\osac-inventory\storage\framework\views\edcbce71b6a9c5614b5e48d1581f993c2e0bc4be.php:33
+  Stack trace:
+  #0 C:\osac-inventory\storage\framework\views\edcbce71b6a9c5614b5e48d1581f993c2e0bc4be.php(33): Illuminate\Foundation\Bootstrap\HandleExceptions->handleError(2, 'Undefined array...', 'C:\\osac-invento...', 33)
+  #1 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Filesystem\Filesystem.php(107): require('C:\\osac-invento...')
+  #2 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Filesystem\Filesystem.php(108): Illuminate\Filesystem\Filesystem::{closure:Illuminate\Filesystem\Filesystem::getRequire():104}()
+  #3 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\View\Engines\PhpEngine.php(58): Illuminate\Filesystem\Filesystem->getRequire('C:\\osac-invento...', Array)
+  #4 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\View\Engines\CompilerEngine.php(61): Illuminate\View\Engines\PhpEngine->evaluatePath('C:\\osac-invento...', Array)
+
+================================
+TEST: Tests.Feature.SalesAnalysisTest
+NAME: test_excel_export
+Tests\Feature\SalesAnalysisTest::test_excel_export
+Expected response status code [200] but received 500.
+  
+  The following exception occurred during the request:
+  
+  ErrorException: Undefined array key "supplier" in C:\osac-inventory\app\Http\Controllers\ReportController.php:132
+  Stack trace:
+  #0 C:\osac-inventory\app\Http\Controllers\ReportController.php(132): Illuminate\Foundation\Bootstrap\HandleExceptions->handleError(2, 'Undefined array...', 'C:\\osac-invento...', 132)
+  #1 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\Controller.php(54): App\Http\Controllers\ReportController->salesAnalysisExcel(Object(Illuminate\Http\Request), Object(App\Services\SalesAnalysisService))
+  #2 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\ControllerDispatcher.php(45): Illuminate\Routing\Controller->callAction('salesAnalysisEx...', Array)
+  #3 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\Route.php(261): Illuminate\Routing\ControllerDispatcher->dispatch(Object(Illuminate\Routing\Route), Object(App\Http\Controllers\ReportController), 'salesAnalysisEx...')
+  #4 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\Route.php(205): Illuminate\Routing\Route->runController()
+
+================================
+TEST: Tests.Feature.SalesAnalysisTest
+NAME: test_print_page_is_plain
+Tests\Feature\SalesAnalysisTest::test_print_page_is_plain
+Expected response status code [200] but received 500.
+  
+  The following exception occurred during the request:
+  
+  ErrorException: Undefined variable $month in C:\osac-inventory\storage\framework\views\92e24d65b17b885540f49a7f4bb8096643565677.php:9
+  Stack trace:
+  #0 C:\osac-inventory\storage\framework\views\92e24d65b17b885540f49a7f4bb8096643565677.php(9): Illuminate\Foundation\Bootstrap\HandleExceptions->handleError(2, 'Undefined varia...', 'C:\\osac-invento...', 9)
+  #1 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Filesystem\Filesystem.php(107): require('C:\\osac-invento...')
+  #2 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Filesystem\Filesystem.php(108): Illuminate\Filesystem\Filesystem::{closure:Illuminate\Filesystem\Filesystem::getRequire():104}()
+  #3 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\View\Engines\PhpEngine.php(58): Illuminate\Filesystem\Filesystem->getRequire('C:\\osac-invento...', Array)
+  #4 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\View\Engines\CompilerEngine.php(61): Illuminate\View\Engines\PhpEngine->evaluatePath('C:\\osac-invento...', Array)
+
+================================
+TEST: Tests.Feature.StockLedgerTest
+NAME: test_adjustments_need_a_reason_and_cannot_go_negative
+Tests\Feature\StockLedgerTest::test_adjustments_need_a_reason_and_cannot_go_negative
+Session is missing expected key [errors].
+  Failed asserting that false is true.
+
+C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:1197
+C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:1274
+C:\osac-inventory\tests\Feature\StockLedgerTest.php:85
+
+================================
+TEST: Tests.Feature.SupplierManagementTest
+NAME: test_unknown_opening_stock_is_not_attributed_by_future_receiving_and_can_be_verified_later
+Tests\Feature\SupplierManagementTest::test_unknown_opening_stock_is_not_attributed_by_future_receiving_and_can_be_verified_later
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-'Agri Coop'
++'Test association'
+
+C:\osac-inventory\tests\Feature\SupplierManagementTest.php:110
+
+================================
+TEST: Tests.Feature.UnitDropdownTest
+NAME: test_unit_boxes_use_dropdowns_with_common_used_and_custom_units
+Tests\Feature\UnitDropdownTest::test_unit_boxes_use_dropdowns_with_common_used_and_custom_units
+Failed asserting that '<!DOCTYPE html>\r\n
+  <html lang="en">\r\n
+  <head>\r\n
+      <meta charset="utf-8">\r\n
+      <meta name="viewport" content="width=device-width, initial-scale=1">\r\n
+      <title>AMAD | OSAC Inventory System</title>\r\n
+              <link rel="icon" href="http://127.0.0.1:8000/images/da-logo.png">\r\n
+          <link href="http://127.0.0.1:8000/backend/css/styles.css" rel="stylesheet">\r\n
+      <link href="http://127.0.0.1:8000/vendor/dataTables.bootstrap4.min.css" rel="stylesheet">\r\n
+      <link href="http://127.0.0.1:8000/vendor/buttons.dataTables.min.css" rel="stylesheet">\r\n
+      <link href="http://127.0.0.1:8000/css/amad.css?v=16" rel="stylesheet">\r\n
+
+================================
+TEST: Tests.Feature.WeeklyInventoryTest
+NAME: test_weekly_beginning_and_ending
+Tests\Feature\WeeklyInventoryTest::test_weekly_beginning_and_ending
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-'Sup A'
++'Not identified'
+
+C:\osac-inventory\tests\Feature\WeeklyInventoryTest.php:44
+
+================================
+TEST: Tests.Feature.WeeklyInventoryTest
+NAME: test_other_month_and_print_and_excel
+Tests\Feature\WeeklyInventoryTest::test_other_month_and_print_and_excel
+Expected response status code [200] but received 500.
+  
+  The following exception occurred during the request:
+  
+  Error: Class "PhpOffice\PhpSpreadsheet\Spreadsheet" not found in C:\osac-inventory\app\Services\XlsxWriter.php:21
+  Stack trace:
+  #0 C:\osac-inventory\app\Http\Controllers\ReportController.php(330): App\Services\XlsxWriter::make('Inventory 2026-...', Array, Array, 'C:\\Users\\Liezel...')
+  #1 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\Controller.php(54): App\Http\Controllers\ReportController->weeklyInventoryExcel(Object(Illuminate\Http\Request), Object(App\Services\WeeklyInventoryService))
+  #2 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\ControllerDispatcher.php(45): Illuminate\Routing\Controller->callAction('weeklyInventory...', Array)
+  #3 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\Route.php(261): Illuminate\Routing\ControllerDispatcher->dispatch(Object(Illuminate\Routing\Route), Object(App\Http\Controllers\ReportController), 'weeklyInventory...')
+  #4 C:\osac-inventory\vendor\laravel\framework\src\Illuminate\Routing\Route.php(205): Illuminate\Routing\Route->runController()

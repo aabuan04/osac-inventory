@@ -2,27 +2,73 @@
 
 namespace App\Services;
 
-use ZipArchive;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
 
-// Very small .xlsx writer (no extra packages). One sheet; strings and numbers only.
 class XlsxWriter
 {
-    // $rows: list of rows; a cell is a string/number/null or ['v' => value, 'style' => 'bold'|'money'|'moneybold'|'title']
-    public static function make($sheetName, array $rows, array $widths, $path)
-    {
-        $styles = ['plain' => 0, 'bold' => 1, 'money' => 2, 'moneybold' => 3, 'title' => 4];
-        $sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>';
+    public static function make(
+        $sheetName,
+        array $rows,
+        array $widths,
+        $path
+    ) {
+        $spreadsheet = new Spreadsheet();
 
-        foreach ($widths as $i => $w) {
-            $sheet .= '<col min="' . ($i + 1) . '" max="' . ($i + 1) . '" width="' . $w . '" customWidth="1"/>';
+        $sheet = $spreadsheet->getActiveSheet();
+
+        $safeName = str_replace(
+            ['\\', '/', '?', '*', '[', ']', ':'],
+            '-',
+            (string) $sheetName
+        );
+
+        $sheet->setTitle(
+            mb_substr($safeName ?: 'Report', 0, 31)
+        );
+
+        $spreadsheet->getDefaultStyle()
+            ->getFont()
+            ->setName('Arial')
+            ->setSize(11);
+
+        foreach ($widths as $index => $width) {
+
+            $column = Coordinate::stringFromColumnIndex(
+                $index + 1
+            );
+
+            $sheet->getColumnDimension($column)
+                ->setWidth($width);
         }
 
-        $sheet .= '</cols><sheetData>';
+        $headerFound = false;
 
-        foreach ($rows as $r => $row) {
-            $sheet .= '<row r="' . ($r + 1) . '">';
+        foreach ($rows as $rowIndex => $row) {
 
-            foreach ($row as $c => $cell) {
+            $rowNumber = $rowIndex + 1;
+
+            $isHeader = !$headerFound
+                && count($row) > 1;
+
+            foreach ($row as $cell) {
+
+                if (
+                    !is_array($cell)
+                    || ($cell['style'] ?? '') !== 'bold'
+                ) {
+                    $isHeader = false;
+                    break;
+                }
+            }
+
+            foreach ($row as $columnIndex => $cell) {
+
                 $style = 'plain';
 
                 if (is_array($cell)) {
@@ -30,50 +76,148 @@ class XlsxWriter
                     $cell = $cell['v'] ?? null;
                 }
 
-                if ($cell === null || $cell === '') {
-                    if ($style !== 'plain') {
-                        $sheet .= '<c r="' . self::col($c) . ($r + 1) . '" s="' . $styles[$style] . '"/>';
+                $column = Coordinate::stringFromColumnIndex(
+                    $columnIndex + 1
+                );
+
+                $address = $column . $rowNumber;
+
+                if ($cell !== null && $cell !== '') {
+
+                    if (is_int($cell) || is_float($cell)) {
+
+                        $sheet->setCellValueExplicit(
+                            $address,
+                            $cell,
+                            DataType::TYPE_NUMERIC
+                        );
+
+                        $sheet->getStyle($address)
+                            ->getAlignment()
+                            ->setHorizontal(
+                                Alignment::HORIZONTAL_RIGHT
+                            );
+
+                    } else {
+
+                        $sheet->setCellValueExplicit(
+                            $address,
+                            (string) $cell,
+                            DataType::TYPE_STRING
+                        );
                     }
-                    continue;
                 }
 
-                $ref = self::col($c) . ($r + 1);
+                $cellStyle = $sheet->getStyle($address);
 
-                if (is_numeric($cell) && !is_string($cell)) {
-                    $sheet .= '<c r="' . $ref . '" s="' . $styles[$style] . '"><v>' . $cell . '</v></c>';
-                } else {
-                    $sheet .= '<c r="' . $ref . '" s="' . $styles[$style] . '" t="inlineStr"><is><t xml:space="preserve">'
-                        . htmlspecialchars((string) $cell, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</t></is></c>';
+                if (
+                    in_array(
+                        $style,
+                        ['bold', 'moneybold', 'title'],
+                        true
+                    )
+                ) {
+                    $cellStyle->getFont()->setBold(true);
                 }
+
+                if ($style === 'title') {
+                    $cellStyle->getFont()->setSize(14);
+                }
+
+                if (
+                    in_array(
+                        $style,
+                        ['money', 'moneybold'],
+                        true
+                    )
+                ) {
+                    $cellStyle->getNumberFormat()
+                        ->setFormatCode('#,##0.00');
+                }
+
+                $cellStyle->getAlignment()
+                    ->setVertical(
+                        Alignment::VERTICAL_CENTER
+                    )
+                    ->setWrapText(true);
             }
 
-            $sheet .= '</row>';
+            if ($isHeader) {
+
+                $lastColumn = Coordinate::stringFromColumnIndex(
+                    count($row)
+                );
+
+                $range = 'A' . $rowNumber
+                    . ':' . $lastColumn . $rowNumber;
+
+                $sheet->getStyle($range)
+                    ->getFill()
+                    ->setFillType(Fill::FILL_SOLID)
+                    ->getStartColor()
+                    ->setARGB('FFFFFF00');
+
+                $sheet->getStyle($range)
+                    ->getFont()
+                    ->setBold(true)
+                    ->getColor()
+                    ->setARGB('FF000000');
+
+                $sheet->getStyle($range)
+                    ->getAlignment()
+                    ->setHorizontal(
+                        Alignment::HORIZONTAL_CENTER
+                    );
+
+                $sheet->getRowDimension($rowNumber)
+                    ->setRowHeight(30);
+
+                $sheet->freezePane(
+                    'A' . ($rowNumber + 1)
+                );
+
+                $headerFound = true;
+            }
+
+            if ($headerFound && count($row) > 1) {
+
+                $lastColumn = Coordinate::stringFromColumnIndex(
+                    count($row)
+                );
+
+                $range = 'A' . $rowNumber
+                    . ':' . $lastColumn . $rowNumber;
+
+                $sheet->getStyle($range)
+                    ->getBorders()
+                    ->getAllBorders()
+                    ->setBorderStyle(Border::BORDER_THIN)
+                    ->getColor()
+                    ->setARGB('FF000000');
+            }
         }
 
-        $sheet .= '</sheetData></worksheet>';
+        $sheet->getPageSetup()
+            ->setOrientation(
+                \PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE
+            )
+            ->setPaperSize(
+                \PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4
+            )
+            ->setFitToWidth(1)
+            ->setFitToHeight(0);
 
-        $zip = new ZipArchive();
-        $zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE);
-        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>');
-        $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
-        $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' . htmlspecialchars($sheetName, ENT_XML1) . '" sheetId="1" r:id="rId1"/></sheets></workbook>');
-        $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
-        $zip->addFromString('xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>');
-        $zip->addFromString('xl/worksheets/sheet1.xml', $sheet);
-        $zip->close();
-    }
+        try {
 
-    protected static function col($i)
-    {
-        $s = '';
-        $i++;
+            $writer = new Xlsx($spreadsheet);
 
-        while ($i > 0) {
-            $m = ($i - 1) % 26;
-            $s = chr(65 + $m) . $s;
-            $i = intdiv($i - 1, 26);
+            $writer->setPreCalculateFormulas(false);
+
+            $writer->save($path);
+
+        } finally {
+
+            $spreadsheet->disconnectWorksheets();
         }
-
-        return $s;
     }
 }

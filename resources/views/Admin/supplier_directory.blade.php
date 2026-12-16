@@ -28,12 +28,12 @@
         </form>
         <div class="table-responsive">
             <table class="table table-bordered" width="100%" cellspacing="0">
-                <thead><tr><th>Supplier ID</th><th>Supplier Name</th><th>Category</th><th>Association / Cooperative</th><th>Address</th><th>Contact Number</th><th>Deliveries</th><th>Last Delivery</th><th>Action</th></tr></thead>
+                <thead><tr><th>Supplier Name</th><th>Category</th><th>Association / Cooperative</th><th>Address</th><th>Contact Number</th><th>Deliveries</th><th>Last Delivery</th><th>Action</th></tr></thead>
                 <tbody>
                     @forelse ($suppliers as $s)
                         @php $st = $stats[$s->id] ?? null; @endphp
                         <tr>
-                            <td class="text-nowrap">{{ $s->supplier_code }}</td>
+                            
                             <td>{{ $s->name }} @if (!$s->name_key)<small class="text-warning d-block">Possible duplicate</small>@endif</td>
                             <td>{{ $s->category_label ?: 'Needs review' }}</td>
                             <td>{{ $s->association ?: '—' }}</td><td>{{ $s->address ?: '—' }}</td><td>{{ $s->contact_no ?: '—' }}</td>
@@ -41,7 +41,7 @@
                             <td><a href="{{ route('supplier.show', $s->id) }}" class="btn btn-sm btn-view d-block mb-1"><i class="fas fa-eye mr-1" aria-hidden="true"></i>View History</a><a href="{{ route('supplier.edit', $s->id) }}" class="btn btn-sm btn-light d-block">Edit</a></td>
                         </tr>
                     @empty
-                        <tr><td colspan="9" class="text-center text-muted">No suppliers found.</td></tr>
+                        <tr><td colspan="8" class="text-center text-muted">No suppliers found.</td></tr>
                     @endforelse
                 </tbody>
             </table>
